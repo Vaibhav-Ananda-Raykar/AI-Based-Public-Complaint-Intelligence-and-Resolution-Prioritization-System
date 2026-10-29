@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings — Citizen Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="citizen">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="pc-navbar navbar navbar-expand-lg" aria-label="Main">
+    <div class="container-fluid">
+      <button class="btn pc-btn pc-btn-ghost text-white d-lg-none" type="button"
+              data-pc-sidebar-toggle aria-expanded="false"
+              aria-label="Toggle navigation menu">☰</button>
+      <a class="navbar-brand d-flex align-items-center" href="citizen-dashboard.html">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="pc-role-chip" data-pc-role-chip>Citizen</span>
+
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white position-relative" type="button"
+                  data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                  id="pc-notif-bell" aria-label="Notifications">
+            🔔
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="nav-unread-count" hidden>
+              0<span class="visually-hidden">unread notifications</span>
+            </span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-0 pc-notif-menu">
+            <h6 class="dropdown-header">Notifications</h6>
+            <ul class="list-unstyled mb-0" id="nav-notification-list"></ul>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item text-center pc-meta" type="button" id="nav-mark-all-read">Mark all as read</button>
+            <a class="dropdown-item text-center pc-meta" href="citizen-notifications.html">View all notifications</a>
+          </div>
+        </div>
+
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white" type="button"
+                  data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="pc-brand-glyph" aria-hidden="true" id="pc-user-initials">··</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header"><span id="pc-user-name">My account</span></h6></li>
+            <li><a class="dropdown-item" href="citizen-profile.html">Profile</a></li>
+            <li><a class="dropdown-item" href="citizen-settings.html">Settings</a></li>
+            <li><a class="dropdown-item" href="citizen-reset-password.html">Change password</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="landing.html">Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="pc-app-shell">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="pc-sidebar" aria-label="Citizen navigation">
+      <nav class="pc-sidebar-nav">
+        <div class="pc-sidebar-label">Citizen</div>
+        <a class="pc-sidebar-link" href="citizen-dashboard.html">
+          <span class="pc-sidebar-glyph">▦</span> Dashboard</a>
+        <a class="pc-sidebar-link" href="citizen-submit-complaint.html">
+          <span class="pc-sidebar-glyph">✚</span> Submit Complaint</a>
+        <a class="pc-sidebar-link" href="citizen-my-complaints.html">
+          <span class="pc-sidebar-glyph">☰</span> My Complaints</a>
+        <a class="pc-sidebar-link" href="citizen-notifications.html">
+          <span class="pc-sidebar-glyph">🔔</span> Notifications</a>
+
+        <div class="pc-sidebar-label">Account</div>
+        <a class="pc-sidebar-link" href="citizen-profile.html">
+          <span class="pc-sidebar-glyph">👤</span> Profile</a>
+        <a class="pc-sidebar-link active" href="citizen-settings.html" aria-current="page">
+          <span class="pc-sidebar-glyph">⚙</span> Settings</a>
+      </nav>
+      <div class="pc-sidebar-footer">Citizen Portal</div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="pc-app-main" id="main-content">
+      <header class="pc-page-header">
+        <h1>Settings</h1>
+        <p>Manage how the portal works in this browser. Preferences are saved locally on this device.</p>
+      </header>
+
+      <div class="row g-4">
+        <div class="col-12 col-lg-7">
+
+          <!-- ===================== NOTIFICATIONS ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="notif-title">
+            <div class="pc-card-header"><span id="notif-title">Notifications</span></div>
+            <div class="pc-card-body">
+              <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" id="set-notify-status" data-pc-setting="notifyStatus">
+                <label class="form-check-label" for="set-notify-status">Notify me when a complaint status changes</label>
+              </div>
+              <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" id="set-notify-analysis" data-pc-setting="notifyAnalysis">
+                <label class="form-check-label" for="set-notify-analysis">Notify me when AI analysis completes</label>
+              </div>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" id="set-notify-resolved" data-pc-setting="notifyResolved">
+                <label class="form-check-label" for="set-notify-resolved">Notify me when a complaint is resolved</label>
+              </div>
+              <div class="pc-form-hint mt-2">Preferences are saved in this browser. Server-side notification settings arrive with backend integration.</div>
+            </div>
+          </section>
+
+          <!-- ===================== SECURITY ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="security-title">
+            <div class="pc-card-header"><span id="security-title">Security</span></div>
+            <div class="pc-card-body">
+              <div class="pc-detail-grid mb-3">
+                <div class="pc-detail-item"><div class="pc-detail-key">Signed in as</div>
+                  <div class="pc-detail-value" id="settings-user">—</div></div>
+                <div class="pc-detail-item"><div class="pc-detail-key">Session</div>
+                  <div class="pc-detail-value">Token session · expires after 12 hours</div></div>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <a class="pc-btn pc-btn-secondary" href="citizen-reset-password.html">Change password</a>
+                <a class="pc-btn pc-btn-outline" href="landing.html">Sign out</a>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===================== ABOUT ===================== -->
+          <section class="pc-card" aria-labelledby="about-title">
+            <div class="pc-card-header"><span id="about-title">About</span></div>
+            <div class="pc-card-body">
+              <p class="pc-meta mb-0">AI-Based Public Complaint Intelligence and Resolution Prioritization System —
+                 citizen portal. <a href="landing.html#about">About this system</a></p>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth-api.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script>
+    /* Local preferences (localStorage "pc.settings"), applied on load. */
+    (function () {
+      "use strict";
+      var KEY = "pc.settings";
+      var settings = { notifyStatus: true, notifyAnalysis: true, notifyResolved: true };
+      try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+
+      var user = (pcApi.session() || {}).user || {};
+      var signedIn = document.getElementById("settings-user");
+      if (signedIn) signedIn.textContent = user.fullName || user.email || "—";
+
+      document.querySelectorAll("[data-pc-setting]").forEach(function (input) {
+        var name = input.getAttribute("data-pc-setting");
+        if (name in settings) input.checked = !!settings[name];
+        input.addEventListener("change", function () {
+          settings[name] = input.checked;
+          localStorage.setItem(KEY, JSON.stringify(settings));
+          pc.toast("Preference saved.", { type: "success" });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

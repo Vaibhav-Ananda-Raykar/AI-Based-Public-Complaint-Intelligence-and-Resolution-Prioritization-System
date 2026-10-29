@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Complaint Details — Admin — Public Complaint Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    /* Page-scoped tweaks only (design tokens) */
+    .pc-detail-head { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+
+    .pc-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; }
+    .pc-detail-item .pc-detail-key {
+      font-size: .74rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: .05em; color: var(--pc-text-muted);
+    }
+    .pc-detail-item .pc-detail-value { font-size: .95rem; font-weight: 600; margin-top: .1rem; }
+
+    .pc-confbar { height: .35rem; border-radius: 999px; background: var(--pc-body-bg); overflow: hidden; margin-top: .3rem; }
+    .pc-confbar span { display: block; height: 100%; border-radius: 999px; background: var(--pc-primary); }
+
+    .pc-ai-tag {
+      display: inline-flex; align-items: center; gap: .4rem;
+      font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+      color: var(--pc-primary-strong); background: var(--pc-primary-soft);
+      border: 1px solid var(--pc-primary); border-radius: 999px; padding: .18rem .7rem;
+    }
+
+    .pc-photo-tile {
+      border: 1px solid var(--pc-border); border-radius: var(--pc-radius-lg);
+      background: var(--pc-body-bg); overflow: hidden; max-width: 20rem;
+    }
+    .pc-photo-tile .pc-photo-frame {
+      height: 9rem; display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; color: var(--pc-text-faint);
+      background: repeating-linear-gradient(45deg, var(--pc-border), var(--pc-border) 10px, var(--pc-body-bg) 10px, var(--pc-body-bg) 20px);
+    }
+    .pc-photo-tile .pc-photo-caption {
+      padding: .5rem .75rem; font-size: .78rem; color: var(--pc-text-muted);
+      border-top: 1px solid var(--pc-border); background: var(--pc-surface);
+    }
+
+    /* Action panel */
+    .pc-action-group { padding: .9rem 0; border-top: 1px solid var(--pc-border); }
+    .pc-action-group:first-child { border-top: 0; padding-top: 0; }
+    .pc-action-group h6 {
+      font-size: .74rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .05em; color: var(--pc-text-muted); margin-bottom: .5rem;
+    }
+    .pc-remark {
+      margin-top: .45rem; padding: .5rem .7rem;
+      background: var(--pc-body-bg); border-left: 3px solid var(--pc-border-strong);
+      border-radius: 0 var(--pc-radius) var(--pc-radius) 0;
+      font-size: .82rem; color: var(--pc-text);
+    }
+    .pc-remark .pc-remark-by { font-weight: 600; font-size: .76rem; color: var(--pc-text-muted); display: block; margin-bottom: .15rem; }
+  </style>
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="admin">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="pc-navbar navbar navbar-expand-lg" aria-label="Main">
+    <div class="container-fluid">
+      <button class="btn pc-btn pc-btn-ghost text-white d-lg-none" type="button"
+              data-pc-sidebar-toggle aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
+      <a class="navbar-brand d-flex align-items-center" href="admin-dashboard.html">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="pc-role-chip" data-pc-role-chip>Super Admin</span>
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white position-relative" type="button"
+                  data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                  id="pc-notif-bell" aria-label="Notifications">
+            🔔
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="nav-unread-count" hidden>0</span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-0 pc-notif-menu">
+            <h6 class="dropdown-header">Notifications</h6>
+            <ul class="list-unstyled mb-0" id="nav-notification-list"></ul>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item text-center pc-meta" type="button" id="nav-mark-all-read">Mark all as read</button>
+            <a class="dropdown-item text-center pc-meta" href="admin-notifications.html">View all notifications</a>
+          </div>
+        </div>
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="pc-brand-glyph" id="pc-user-initials" aria-hidden="true">·</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header" id="pc-user-name">Super Admin</h6></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="admin-login.html">Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="pc-app-shell">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="pc-sidebar" aria-label="Admin navigation">
+      <nav class="pc-sidebar-nav">
+        <div class="pc-sidebar-label">Administration</div>
+        <a class="pc-sidebar-link" href="admin-dashboard.html">
+          <span class="pc-sidebar-glyph">▦</span> Dashboard</a>
+        <a class="pc-sidebar-link" href="admin-complaints.html">
+          <span class="pc-sidebar-glyph">☰</span> All Complaints</a>
+        <a class="pc-sidebar-link" href="admin-issues.html">
+          <span class="pc-sidebar-glyph">🔗</span> Shared Issues</a>
+        <a class="pc-sidebar-link" href="admin-review.html">
+          <span class="pc-sidebar-glyph">👁</span> Review Required</a>
+        <a class="pc-sidebar-link" href="admin-departments.html">
+          <span class="pc-sidebar-glyph">🏢</span> Departments</a>
+        <a class="pc-sidebar-link" href="admin-users.html">
+          <span class="pc-sidebar-glyph">👥</span> Department Users</a>
+        <a class="pc-sidebar-link" href="admin-analytics.html">
+          <span class="pc-sidebar-glyph">📈</span> Analytics</a>
+        <a class="pc-sidebar-link" href="admin-notifications.html">
+          <span class="pc-sidebar-glyph">🔔</span> Notifications
+          <span class="pc-badge pc-badge-neutral ms-auto" id="sidebar-unread" hidden>0 new</span></a>
+        <div class="pc-sidebar-label">Account</div>
+        <a class="pc-sidebar-link" href="admin-login.html">
+          <span class="pc-sidebar-glyph">⎋</span> Sign out</a>
+      </nav>
+      <div class="pc-sidebar-footer">Admin Portal · live system data</div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="pc-app-main" id="main-content">
+
+      <nav aria-label="Breadcrumb" class="mb-3">
+        <ol class="breadcrumb mb-0" style="font-size:.85rem">
+          <li class="breadcrumb-item"><a href="admin-dashboard.html">Dashboard</a></li>
+          <li class="breadcrumb-item"><a href="admin-complaints.html">All Complaints</a></li>
+          <li class="breadcrumb-item active" aria-current="page" id="crumb-id">Complaint</li>
+        </ol>
+      </nav>
+
+      <header class="pc-page-header">
+        <div class="pc-detail-head">
+          <h1 class="me-2" id="detail-title">Complaint</h1>
+          <span id="detail-status-badge"></span>
+          <span id="detail-priority-badge"></span>
+        </div>
+        <p class="pc-id" id="detail-id"></p>
+      </header>
+
+      <div id="state-banner" class="mb-4"></div>
+
+      <div class="row g-4">
+        <div class="col-12 col-lg-8">
+
+          <!-- ===================== OVERVIEW ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="overview-title">
+            <div class="pc-card-header"><span id="overview-title">Complaint Overview</span></div>
+            <div class="pc-card-body">
+              <div class="pc-detail-grid" id="detail-grid"></div>
+              <hr class="pc-divider">
+              <h6 style="font-size:.78rem" class="pc-meta text-uppercase mb-1">Description</h6>
+              <p class="mb-0" id="detail-description" style="font-size:.925rem"></p>
+              <hr class="pc-divider" id="photo-divider">
+              <h6 style="font-size:.78rem" class="pc-meta text-uppercase mb-2">Uploaded Image</h6>
+              <div id="photo-slot" class="d-flex flex-wrap gap-3"></div>
+            </div>
+          </section>
+
+          <!-- ===================== AI-ASSISTED ANALYSIS ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="ai-title">
+            <div class="pc-card-header">
+              <span id="ai-title">Analysis</span>
+              <span class="pc-ai-tag">🤖 AI-Assisted Analysis</span>
+            </div>
+            <div class="pc-card-body">
+              <div class="pc-detail-grid" id="analysis-grid"></div>
+              <div class="pc-alert pc-alert-info mb-0 mt-3" role="status">
+                <div><strong>System-wide override powers.</strong> Any change made here is saved to the database immediately.</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===================== ACTIVITY LOG ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="activity-title">
+            <div class="pc-card-header"><span id="activity-title">Activity &amp; Remarks</span></div>
+            <div class="pc-card-body">
+              <ol class="pc-timeline" id="detail-timeline"></ol>
+            </div>
+          </section>
+
+          <!-- ===================== SIMILAR COMPLAINTS ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="similar-title">
+            <div class="pc-card-header"><span id="similar-title">Similar Complaints Detected</span></div>
+            <div class="pc-card-body" id="similar-list">
+              <p class="pc-meta mb-0">Loading…</p>
+            </div>
+          </section>
+
+        </div>
+        <div class="col-12 col-lg-4">
+
+          <!-- ===================== ADMIN OVERRIDE PANEL ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="actions-title">
+            <div class="pc-card-header"><span id="actions-title">Admin Overrides</span></div>
+            <div class="pc-card-body">
+
+              <!-- Correct category -->
+              <div class="pc-action-group">
+                <h6>Correct Category</h6>
+                <div class="d-flex gap-2">
+                  <select class="form-select form-select-sm" id="sel-category" aria-label="Corrected category"></select>
+                  <button class="pc-btn pc-btn-secondary pc-btn-sm" type="button" id="btn-category">Apply</button>
+                </div>
+                <div class="pc-form-hint">Changing the category re-routes the complaint to the matching department.</div>
+              </div>
+
+              <!-- Correct priority -->
+              <div class="pc-action-group">
+                <h6>Correct Priority</h6>
+                <div class="d-flex gap-2">
+                  <select class="form-select form-select-sm" id="sel-priority" aria-label="Corrected priority">
+                    <option value="critical">Critical</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                  </select>
+                  <button class="pc-btn pc-btn-secondary pc-btn-sm" type="button" id="btn-priority">Apply</button>
+                </div>
+              </div>
+
+              <!-- Reassign department -->
+              <div class="pc-action-group">
+                <h6>Reassign Department</h6>
+                <div class="d-flex gap-2">
+                  <select class="form-select form-select-sm" id="sel-department" aria-label="New department"></select>
+                  <button class="pc-btn pc-btn-secondary pc-btn-sm" type="button" id="btn-department">Apply</button>
+                </div>
+              </div>
+
+              <!-- Assign officer -->
+              <div class="pc-action-group">
+                <h6>Assign Officer</h6>
+                <div class="d-flex gap-2">
+                  <select class="form-select form-select-sm" id="sel-officer" aria-label="Assignable officer">
+                    <option value="">Loading officers…</option>
+                  </select>
+                  <button class="pc-btn pc-btn-primary pc-btn-sm" type="button" id="btn-assign">Assign</button>
+                </div>
+                <div class="pc-form-hint" id="officer-hint">
+                  Officers of the department selected above. Assigning stores the officer on the complaint
+                  (assigned_officer_id) and moves it to Assigned so it appears in that officer's queue.
+                </div>
+              </div>
+
+              <!-- Force status -->
+              <div class="pc-action-group">
+                <h6>Force Status</h6>
+                <div class="d-flex gap-2">
+                  <select class="form-select form-select-sm" id="sel-status" aria-label="Forced status">
+                    <option value="open">Submitted</option>
+                    <option value="under_review">Under Review</option>
+                    <option value="assigned">Assigned</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="resolved">Resolved</option>
+                    <option value="closed">Closed</option>
+                    <option value="rejected">Rejected</option>
+                    <option value="review_required">Review Required</option>
+                  </select>
+                  <button class="pc-btn pc-btn-secondary pc-btn-sm" type="button" id="btn-status">Apply</button>
+                </div>
+                <div class="pc-form-hint">Status changes are audit-worthy actions; the citizen is notified in their portal.</div>
+              </div>
+
+              <!-- Add remark -->
+              <div class="pc-action-group">
+                <h6>Add Remark</h6>
+                <label class="visually-hidden" for="txt-remark">Admin remark</label>
+                <textarea class="form-control form-control-sm" id="txt-remark" rows="3"
+                          placeholder="Add a review-desk remark…"></textarea>
+                <button class="pc-btn pc-btn-secondary pc-btn-sm mt-2" type="button" id="btn-remark">Add remark</button>
+              </div>
+
+            </div>
+          </section>
+
+          <!-- ===================== META ===================== -->
+          <section class="pc-card" aria-labelledby="meta-title">
+            <div class="pc-card-header"><span id="meta-title">Assignment</span></div>
+            <div class="pc-card-body">
+              <div class="pc-meta mb-1">Department: <strong id="meta-department"></strong></div>
+              <div class="pc-meta mb-1">Officer: <strong id="meta-officer">—</strong></div>
+              <div class="pc-meta mb-1">Assigned: <strong id="meta-assigned-at">Not assigned</strong></div>
+              <div class="pc-meta">Complaint ID: <strong id="meta-id"></strong></div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+      <p class="pc-meta mt-4">Overrides are saved through the REST API and persist in the database.</p>
+    </main>
+  </div>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth-api.js"></script>
+  <script>
+    /* Admin complaint detail — renders the stored record from the REST API and
+       persists every override (category, priority, department, status, remark)
+       through PATCH /api/complaints/{id}. */
+    (function () {
+      "use strict";
+
+      var DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+      function fmtDate(v) { return DATE_ONLY.test(String(v).slice(0, 10)) ? pc.formatDate(String(v).slice(0, 10)) : String(v || "").replace("T", " ").slice(0, 16); }
+
+      var CATEGORIES = ["Road", "Water", "Electricity", "Streetlight", "Waste",
+                        "Drainage", "Traffic", "Public Safety", "Park", "Other"];
+      var DEPARTMENTS = ["ROAD_DEPARTMENT", "WATER_DEPARTMENT", "ELECTRICAL_DEPARTMENT",
+                         "WASTE_DEPARTMENT", "DRAINAGE_DEPARTMENT", "TRAFFIC_DEPARTMENT",
+                         "PUBLIC_SAFETY_DEPARTMENT", "PARK_DEPARTMENT", "GENERAL_ADMINISTRATION"];
+      var complaint = null;
+      var liveRemarks = [];
+      var saving = false;
+      /* Officers of the currently selected department (real staff_users rows). */
+      var departmentOfficers = [];
+
+      function mapDto(dto) {
+        return {
+          id: dto.id,
+          ownerId: dto.userId,
+          /* The heading is the CITIZEN'S text, never an AI summary: a generic
+             fallback summary must not become the complaint title. */
+          title: String(dto.description || "").slice(0, 90),
+          description: dto.description,
+          summary: dto.summary || null,
+          safetyOverride: dto.safetyOverride || null,
+          reviewReason: dto.reviewReason || null,
+          location: dto.location,
+          category: dto.category || "Not analyzed",
+          department: dto.department || "Pending",
+          status: String(dto.status || "").toLowerCase(),
+          priority: dto.priorityLevel ? dto.priorityLevel.toLowerCase() : null,
+          priorityScore: dto.priorityScore,
+          problemType: dto.problemType,
+          severity: dto.severity,
+          urgency: dto.urgency,
+          safetyRisk: dto.safetyRisk,
+          affectedPeople: dto.affectedPeople,
+          suggestedAction: dto.suggestedAction,
+          submittedOn: dto.createdAt,
+          updatedOn: dto.updatedAt || dto.createdAt,
+          assignedOfficerId: dto.assignedOfficerId != null ? dto.assignedOfficerId : null,
+          assignedOfficerName: dto.assignedOfficerName || null,
+          assignedAt: dto.assignedAt || null
+        };
+      }
+
+      function renderNotFound(id) {
+        document.getElementById("detail-title").textContent = "Complaint not found";
+        document.getElementById("detail-id").textContent = id ? ('No complaint "' + id + '" exists in the database.') : "No id given.";
+        ["detail-grid", "analysis-grid", "detail-timeline"].forEach(function (el) {
+          document.getElementById(el).innerHTML = '<p class="pc-meta mb-0">Open a complaint from All Complaints.</p>';
+        });
+        document.getElementById("photo-slot").hidden = true;
+        document.getElementById("photo-divider").hidden = true;
+        document.getElementById("similar-list").innerHTML = '<p class="pc-meta mb-0">Not available.</p>';
+      }
+
+      /* The AI timeline line is composed ("Category STREETLIGHT · priority High
+         (71/100)"): the frame comes from the catalog, the values through their
+         labels, and the score stays a plain number. */
+      function timelineAnalysisBody(c) {
+        var params = {
+          category: pc.i18n.label("category", c.category),
+          priority: c.priority ? pc.i18n.label("priority", c.priority) : "—"
+        };
+        var fallback = "Category " + c.category + " · priority " +
+          (c.priority ? pc.labelize(c.priority) : "—") +
+          (c.priorityScore != null ? " (" + c.priorityScore + "/100)" : "");
+        if (c.priorityScore == null) {
+          return pc.t("detail.categoryPriority", params, fallback);
+        }
+        params.score = c.priorityScore;
+        return pc.t("detail.categoryPriorityScore", params, fallback);
+      }
+
+      function renderTimeline() {
+        var timeline = document.getElementById("detail-timeline");
+        timeline.innerHTML = "";
+        var events = [{
+          title: "Complaint submitted", date: fmtDate(complaint.submittedOn),
+          state: "done", body: "Received through the citizen portal and analyzed by the AI pipeline."
+        }];
+        if (complaint.category && complaint.category !== "Not analyzed") {
+          events.push({
+            title: "AI analysis completed", date: fmtDate(complaint.updatedOn), state: "done",
+            body: timelineAnalysisBody(complaint)
+          });
+        }
+        if (complaint.assignedOfficerName) {
+          events.push({ title: pc.t("detail.assignedTo", { name: complaint.assignedOfficerName },
+                          "Assigned to " + complaint.assignedOfficerName),
+            date: fmtDate(complaint.assignedAt || complaint.updatedOn), state: "done",
+            body: pc.t("detail.routedHandledBy", {
+              department: pc.i18n.label("department", complaint.department),
+              name: complaint.assignedOfficerName },
+              "Routed to the " + complaint.department + " and handled by " + complaint.assignedOfficerName + ".") });
+        }
+        if (complaint.status === "rejected") {
+          events.push({ title: "Rejected", date: fmtDate(complaint.updatedOn), state: "done",
+            body: "The complaint was not accepted as a municipal service request." });
+        }
+        if (complaint.status === "resolved" || complaint.status === "closed") {
+          events.push({ title: "Resolved", date: fmtDate(complaint.updatedOn), state: "done",
+            body: "Marked as resolved by the responsible department." });
+        }
+        liveRemarks.forEach(function (remark) {
+          events.push({ title: "Remark", date: fmtDate(remark.date), state: "done", body: "", remark: remark });
+        });
+        events.forEach(function (step) {
+          var li = document.createElement("li");
+          li.className = step.state;
+          var html =
+            '<div class="pc-timeline-marker"></div>' +
+            '<div class="pc-timeline-body">' +
+              '<div class="pc-timeline-title">' + pc.escapeHtml(step.title) + '</div>' +
+              (step.date ? '<div class="pc-timeline-date">' + pc.escapeHtml(step.date) + '</div>' : "") +
+              (step.body ? '<div>' + pc.escapeHtml(step.body) + '</div>' : "");
+          if (step.remark) {
+            html += '<div class="pc-remark"><span class="pc-remark-by">' + pc.escapeHtml(pc.localizeAttribution(step.remark.by)) +
+                    '</span>' + pc.escapeHtml(step.remark.text) + '</div>';
+          }
+          html += '</div>';
+          li.innerHTML = html;
+          timeline.appendChild(li);
+        });
+      }
+
+      function renderSimilar() {
+        var host = document.getElementById("similar-list");
+        pcApi.similar(complaint.id).then(function (list) {
+          host.innerHTML = "";
+          if (!list.length) {
+            host.innerHTML = '<p class="pc-meta mb-0">No potentially related complaints found.</p>';
+            return;
+          }
+          list.forEach(function (s) {
+            var div = document.createElement("div");
+            div.className = "pc-mini-row d-flex align-items-center gap-3 p-2 flex-wrap";
+            div.innerHTML =
+              '<span class="pc-id">' + pc.escapeHtml(s.id) + '</span>' +
+              '<span class="flex-grow-1" style="min-width:10rem">' + pc.escapeHtml(s.description.slice(0, 90)) + '</span>' +
+              '<span class="pc-meta">' + pc.escapeHtml(pc.t("issues.matchScore",
+                { score: s.combinedScore }, s.combinedScore + '% match')) + '</span>';
+            var view = document.createElement("a");
+            view.className = "pc-btn pc-btn-outline pc-btn-sm";
+            view.href = "admin-complaint-detail.html?id=" + encodeURIComponent(s.id);
+            view.textContent = "Open";
+            div.appendChild(view);
+            host.appendChild(div);
+          });
+        }).catch(function () {
+          host.innerHTML = '<p class="pc-meta mb-0">Similar complaints are unavailable right now.</p>';
+        });
+      }
+
+      function render() {
+        if (!complaint) { return; }
+
+        document.title = complaint.id + " — " + complaint.title +
+          " — " + pc.t("roleShort.admin", null, "Admin");
+        document.getElementById("detail-title").textContent = pc.systemText(complaint.title);
+        document.getElementById("detail-id").textContent = complaint.id;
+        document.getElementById("crumb-id").textContent = complaint.id;
+        document.getElementById("meta-id").textContent = complaint.id;
+        document.getElementById("detail-status-badge").innerHTML = "";
+        document.getElementById("detail-status-badge").appendChild(pc.badge(complaint.status));
+        var prioBadge = document.getElementById("detail-priority-badge");
+        prioBadge.innerHTML = "";
+        if (complaint.priority) { prioBadge.appendChild(pc.badge(complaint.priority, { priority: true })); }
+
+        var banner = document.getElementById("state-banner");
+        if (complaint.reviewReason && complaint.status === "review_required") {
+          /* Manual-review information is shown HERE, separately from the
+             complaint heading and from the workflow status badge. */
+          banner.innerHTML = '<div class="pc-alert pc-alert-warning" role="status"><div><strong>Manual review required.</strong> ' +
+            pc.escapeHtml(complaint.reviewReason) +
+            ' Correct the category and priority in the actions panel if needed.</div></div>';
+        } else if (complaint.reviewReason) {
+          /* A successful deterministic override that could not use the AI
+             response: the note explains the classification, it is not a
+             request for review. */
+          banner.innerHTML = '<div class="pc-alert pc-alert-info" role="status"><div><strong>Classification note.</strong> ' +
+            pc.escapeHtml(complaint.reviewReason) + '</div></div>';
+        } else if (complaint.status === "review_required") {
+          banner.innerHTML = '<div class="pc-alert pc-alert-warning" role="status"><div><strong>Review required.</strong>' +
+            'The AI could not classify this complaint confidently — correct the category and priority in the actions panel.</div></div>';
+        } else if (complaint.status === "rejected") {
+          banner.innerHTML = '<div class="pc-alert pc-alert-danger" role="status"><div><strong>Rejected.</strong>' +
+            'This complaint was not accepted as a municipal service request.</div></div>';
+        } else {
+          banner.innerHTML = '<div class="pc-alert pc-alert-info" role="status"><div><strong>System-wide view.</strong>' +
+            'You can override the classification, priority or department for any complaint.</div></div>';
+        }
+
+        var grid = document.getElementById("detail-grid");
+        grid.innerHTML = "";
+        grid.appendChild(pc.detailItem("Complaint ID", complaint.id));
+        grid.appendChild(pc.detailItem("Category", complaint.category));
+        grid.appendChild(pc.detailItem("Department", complaint.department));
+        grid.appendChild(pc.detailItem("Assigned Officer", complaint.assignedOfficerName || "Not assigned"));
+        grid.appendChild(pc.detailItem("Location", complaint.location || "—"));
+        grid.appendChild(pc.detailItem("Submitted", fmtDate(complaint.submittedOn)));
+        grid.appendChild(pc.detailItem("Last Updated", fmtDate(complaint.updatedOn)));
+        document.getElementById("detail-description").textContent = complaint.description;
+
+        var photoSlot = document.getElementById("photo-slot");
+        photoSlot.innerHTML = '<p class="pc-meta mb-0">No image was uploaded with this complaint.</p>';
+
+        var aiGrid = document.getElementById("analysis-grid");
+        aiGrid.innerHTML = "";
+        aiGrid.appendChild(pc.detailItem("Identified Category", complaint.category));
+        aiGrid.appendChild(pc.detailItem("Assigned Department", complaint.department));
+        if (complaint.problemType) {
+          /* The AI stores a token; the label comes from the catalog. */
+          aiGrid.appendChild(pc.detailItem("Problem Type", pc.i18n.label("problemType", complaint.problemType)));
+        }
+        if (complaint.severity != null) { aiGrid.appendChild(pc.detailItem("Severity (1-10)", String(complaint.severity))); }
+        if (complaint.urgency) { aiGrid.appendChild(pc.detailItem("Urgency", pc.labelize(complaint.urgency))); }
+        if (complaint.safetyRisk) { aiGrid.appendChild(pc.detailItem("Safety Risk", pc.labelize(complaint.safetyRisk))); }
+        if (complaint.affectedPeople != null) { aiGrid.appendChild(pc.detailItem("People Affected", String(complaint.affectedPeople))); }
+        if (complaint.priorityScore != null) { aiGrid.appendChild(pc.detailItem("Priority Score", complaint.priorityScore + " / 100")); }
+        if (complaint.safetyOverride) {
+          aiGrid.appendChild(pc.detailItem("Safety Override",
+            complaint.safetyOverride === "STRUCTURAL_COLLAPSE"
+              ? "Confirmed structural collapse risk (deterministic rule)"
+              : "Confirmed electrical hazard (deterministic rule)"));
+        }
+        if (complaint.summary) { aiGrid.appendChild(pc.detailItem("AI Summary", complaint.summary)); }
+        if (complaint.suggestedAction) { aiGrid.appendChild(pc.detailItem("Suggested Action", complaint.suggestedAction)); }
+
+        renderTimeline();
+
+        var catSelect = document.getElementById("sel-category");
+        catSelect.innerHTML = "";
+        CATEGORIES.forEach(function (cat) {
+          var opt = document.createElement("option");
+          opt.value = cat; opt.textContent = cat;
+          if (cat.toLowerCase() === String(complaint.category || "").toLowerCase()) { opt.selected = true; }
+          catSelect.appendChild(opt);
+        });
+        var deptSelect = document.getElementById("sel-department");
+        deptSelect.innerHTML = "";
+        DEPARTMENTS.forEach(function (d) {
+          var opt = document.createElement("option");
+          opt.value = d; opt.textContent = pc.labelFromEnum(d);
+          if (d === complaint.department) { opt.selected = true; }
+          deptSelect.appendChild(opt);
+        });
+        var deptMatch = DEPARTMENTS.indexOf(complaint.department);
+        if (deptMatch < 0 && complaint.department && complaint.department !== "Pending") {
+          var extra = document.createElement("option");
+          extra.value = complaint.department; extra.textContent = pc.labelFromEnum(complaint.department);
+          extra.selected = true;
+          deptSelect.appendChild(extra);
+        }
+        document.getElementById("sel-priority").value = complaint.priority || "medium";
+        var statusSel = document.getElementById("sel-status");
+        var statusValue = ["open", "under_review", "assigned", "in_progress", "resolved", "closed", "rejected", "review_required"]
+          .indexOf(complaint.status) >= 0 ? complaint.status : "open";
+        statusSel.value = statusValue;
+        document.getElementById("meta-department").textContent = complaint.department;
+        document.getElementById("meta-officer").textContent = complaint.assignedOfficerName || "Not assigned";
+        document.getElementById("meta-assigned-at").textContent =
+          complaint.assignedAt ? fmtDate(complaint.assignedAt) : "Not assigned";
+        /* The picker always mirrors the department shown above; loading is
+           idempotent so repeated renders (after every save) are safe. */
+        loadOfficers();
+      }
+
+      /* Assignable officers of the department currently in the picker — real
+         ACTIVE rows from staff_portal.staff_users via GET /api/staff/officers.
+         Nothing is hardcoded: an empty department shows an empty roster. */
+      function loadOfficers() {
+        var select = document.getElementById("sel-officer");
+        var hint = document.getElementById("officer-hint");
+        var department = document.getElementById("sel-department").value;
+        var requested = department;
+        select.innerHTML = '<option value="">Loading officers…</option>';
+        pcApi.officers(department).then(function (list) {
+          if (requested !== document.getElementById("sel-department").value) { return; }
+          departmentOfficers = list;
+          select.innerHTML = "";
+          if (!list.length) {
+            var none = document.createElement("option");
+            none.value = "";
+            none.textContent = "No active officers in this department";
+            select.appendChild(none);
+            hint.textContent = "No ACTIVE officer account exists for " + (department || "this department") +
+              ". Create one before assigning.";
+            return;
+          }
+          var placeholder = document.createElement("option");
+          placeholder.value = "";
+          placeholder.textContent = "Select an officer…";
+          select.appendChild(placeholder);
+          list.forEach(function (officer) {
+            var opt = document.createElement("option");
+            opt.value = String(officer.id);
+            opt.textContent = officer.fullName + (officer.designation ? " (" + officer.designation + ")" : "");
+            if (complaint && complaint.assignedOfficerId === officer.id) { opt.selected = true; }
+            select.appendChild(opt);
+          });
+          hint.textContent = pc.t("detail.officerHint", {
+            count: list.length,
+            department: department ? pc.i18n.label("department", department)
+                                   : pc.t("detail.thisDepartment", null, "this department") },
+            list.length + " officer(s) found for " + (department || "this department") +
+            ". Assigning stores the officer on the complaint (assigned_officer_id) and moves it to Assigned.");
+        }).catch(function (error) {
+          select.innerHTML = '<option value="">Unable to load officers</option>';
+          hint.textContent = (error && error.message) ? error.message : "Unable to load officers.";
+        });
+      }
+
+      /* ---------------- Actions (persisted through the REST API) ---------------- */
+      function complaintId() { return complaint ? complaint.id : "this complaint"; }
+
+      function patchComplaint(payload) {
+        if (saving) { return; }
+        saving = true;
+        pcApi.updateComplaint(complaint.id, payload).then(function (dto) {
+          saving = false;
+          complaint = mapDto(dto);
+          liveRemarks = dto.remarks || [];
+          render();
+          pc.toast("Saved — the change is stored in the database.", { type: "success", title: complaintId() });
+        }).catch(function (error) {
+          saving = false;
+          pc.toast(error && error.message ? error.message : "The request failed.",
+                   { type: "danger", title: "Override failed" });
+        });
+      }
+
+      document.getElementById("btn-category").addEventListener("click", function () {
+        if (!complaint) { return; }
+        patchComplaint({ category: document.getElementById("sel-category").value });
+      });
+      document.getElementById("btn-priority").addEventListener("click", function () {
+        if (!complaint) { return; }
+        patchComplaint({ priority: document.getElementById("sel-priority").value });
+      });
+      document.getElementById("btn-department").addEventListener("click", function () {
+        if (!complaint) { return; }
+        patchComplaint({ department: document.getElementById("sel-department").value });
+      });
+      document.getElementById("sel-department").addEventListener("change", loadOfficers);
+      document.getElementById("btn-assign").addEventListener("click", function () {
+        if (!complaint) { return; }
+        var department = document.getElementById("sel-department").value;
+        var officerId = document.getElementById("sel-officer").value;
+        if (!officerId) {
+          pc.toast("Select an officer to assign.", { type: "warning", title: "No officer selected" });
+          return;
+        }
+        patchComplaint({ department: department, assignedOfficerId: Number(officerId) });
+      });
+      document.getElementById("btn-status").addEventListener("click", function () {
+        if (!complaint) { return; }
+        patchComplaint({ status: document.getElementById("sel-status").value });
+      });
+      document.getElementById("btn-remark").addEventListener("click", function () {
+        if (!complaint) { return; }
+        var text = document.getElementById("txt-remark").value.trim();
+        if (!text) {
+          pc.toast("Write the remark text first.", { type: "warning", title: "Remark empty" });
+          return;
+        }
+        var session = pcApi.session();
+        var by = (session && session.user && session.user.fullName ? session.user.fullName : "Review Desk") + " · Admin";
+        patchComplaint({ remark: text, remarkBy: by });
+        document.getElementById("txt-remark").value = "";
+      });
+
+      /* ---------------- Boot ---------------- */
+      var params = new URLSearchParams(window.location.search);
+      var id = params.get("id");
+      var notFoundShown = false;
+
+      /* Labels that carry complaint data inside the sentence (the stage badge,
+         the priority note) cannot be re-matched by the DOM pass once the data
+         is glued on, so they are rebuilt when the catalogs arrive and on every
+         language change. This also closes the race with catalog loading: the
+         first render may run before locales/*.json arrive. */
+      pc.i18n.onLangChange(function () {
+        if (complaint) { render(); renderSimilar(); }
+        else if (notFoundShown) { renderNotFound(id); }
+      });
+
+      if (!id) {
+        notFoundShown = true;
+        renderNotFound(null);
+      } else {
+        pcApi.complaint(id).then(function (dto) {
+          complaint = mapDto(dto);
+          liveRemarks = dto.remarks || [];
+          render();
+          renderSimilar();
+        }).catch(function (error) {
+          notFoundShown = true;
+          renderNotFound(id);
+          pc.toast(error.message, { type: "danger", title: pc.t("ui.unable_to_load_complaint", null, "Unable to load this complaint") });
+        });
+      }
+    })();
+  </script>
+  <script src="js/auth-guard.js"></script>
+</body>
+</html>

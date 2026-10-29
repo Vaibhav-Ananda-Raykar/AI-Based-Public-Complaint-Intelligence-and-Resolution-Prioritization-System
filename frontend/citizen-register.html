@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Citizen Registration — Public Complaint Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <link rel="stylesheet" href="css/auth-pages.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="citizen">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <nav class="pc-navbar navbar" aria-label="Main">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center" href="landing.html">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+      <span class="pc-role-chip" data-pc-role-chip>Citizen</span>
+    </div>
+  </nav>
+
+  <main class="pc-auth-wrap" id="main-content">
+    <div class="pc-auth-card pc-card">
+      <div class="pc-card-body">
+        <h1 class="pc-auth-title">Create your citizen account</h1>
+        <p class="pc-auth-sub">One account to submit complaints, track their status, and receive updates.</p>
+
+        <form id="register-form" class="pc-form" novalidate>
+          <div class="pc-field">
+            <label class="form-label required" for="reg-name">Full name</label>
+            <input class="form-control" id="reg-name" name="fullName" type="text"
+                   autocomplete="name" placeholder="e.g. Aarav Sharma" data-pc-validate="required">
+            <div class="pc-error" hidden></div>
+          </div>
+
+          <div class="pc-field">
+            <label class="form-label required" for="reg-email">Email</label>
+            <input class="form-control" id="reg-email" name="email" type="email"
+                   autocomplete="email" placeholder="name@example.com" data-pc-validate="email">
+            <div class="pc-error" hidden></div>
+          </div>
+
+          <div class="pc-field">
+            <label class="form-label required" for="reg-mobile">Mobile number</label>
+            <input class="form-control" id="reg-mobile" name="mobile" type="tel" inputmode="numeric"
+                   autocomplete="tel" placeholder="10-digit mobile number" maxlength="10"
+                   data-pc-validate="mobile" aria-describedby="mobile-hint">
+            <div class="pc-form-hint" id="mobile-hint">10 digits, starting with 6–9.</div>
+            <div class="pc-error" hidden></div>
+          </div>
+
+          <div class="pc-field">
+            <label class="form-label required" for="reg-password">Password</label>
+            <div class="pc-password-wrap">
+              <input class="form-control" id="reg-password" name="password" type="password"
+                     autocomplete="new-password" placeholder="Minimum 8 characters"
+                     data-pc-validate="password" aria-describedby="password-checklist">
+              <button class="pc-password-toggle" type="button" data-pc-toggle-password="reg-password"
+                      aria-label="Show password">👁</button>
+            </div>
+            <ul class="pc-password-checklist" id="password-checklist" aria-label="Password requirements">
+              <li data-rule="length"><span aria-hidden="true">○</span> At least 8 characters</li>
+              <li data-rule="upper"><span aria-hidden="true">○</span> One uppercase letter</li>
+              <li data-rule="lower"><span aria-hidden="true">○</span> One lowercase letter</li>
+              <li data-rule="digit"><span aria-hidden="true">○</span> One digit</li>
+            </ul>
+            <div class="pc-error" hidden></div>
+          </div>
+
+          <div class="pc-field">
+            <label class="form-label required" for="reg-confirm">Confirm password</label>
+            <div class="pc-password-wrap">
+              <input class="form-control" id="reg-confirm" name="confirmPassword" type="password"
+                     autocomplete="new-password" placeholder="Re-enter your password"
+                     data-pc-validate="confirm" data-pc-match="reg-password">
+              <button class="pc-password-toggle" type="button" data-pc-toggle-password="reg-confirm"
+                      aria-label="Show password">👁</button>
+            </div>
+            <div class="pc-error" hidden></div>
+          </div>
+
+          <div class="pc-field form-check">
+            <input class="form-check-input" type="checkbox" id="reg-terms" data-pc-validate="terms">
+            <label class="form-check-label" for="reg-terms">
+              I agree to the <a href="#" onclick="return false">Terms of Use</a> and
+              <a href="#" onclick="return false">Privacy Notice</a>.
+            </label>
+            <div class="pc-error" hidden></div>
+          </div>
+
+          <button class="pc-btn pc-btn-primary w-100" type="submit" id="register-submit">Register</button>
+        </form>
+
+        <div class="pc-auth-divider">Already have an account?</div>
+        <a class="pc-btn pc-btn-outline w-100" href="citizen-login.html">Login instead</a>
+        <a class="d-block text-center mt-3 pc-meta" href="landing.html">← Back to home</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth-validation.js"></script>
+  <script src="js/auth-api.js"></script>
+  <script>
+    /* Citizen registration: validate fields, create the account through the REST API, then open the portal. */
+    (function () {
+      "use strict";
+
+      var form = document.getElementById("register-form");
+      var submit = document.getElementById("register-submit");
+      var password = document.getElementById("reg-password");
+
+      /* Password visibility toggles */
+      document.querySelectorAll("[data-pc-toggle-password]").forEach(function (toggle) {
+        toggle.addEventListener("click", function () {
+          var input = document.getElementById(toggle.getAttribute("data-pc-toggle-password"));
+          var show = input.type === "password";
+          input.type = show ? "text" : "password";
+          toggle.textContent = show ? "🙈" : "👁";
+          toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+        });
+      });
+
+      /* Live password checklist */
+      var checklist = document.getElementById("password-checklist");
+      password.addEventListener("input", function () {
+        var value = password.value;
+        var rules = {
+          length: value.length >= 8,
+          upper: /[A-Z]/.test(value),
+          lower: /[a-z]/.test(value),
+          digit: /\d/.test(value)
+        };
+        checklist.querySelectorAll("li").forEach(function (item) {
+          var met = rules[item.getAttribute("data-rule")];
+          item.classList.toggle("met", !!met);
+          item.querySelector("span").textContent = met ? "●" : "○";
+        });
+      });
+
+      /* Re-validate confirm as password changes (once it has a value) */
+      password.addEventListener("input", function () {
+        var confirm = document.getElementById("reg-confirm");
+        if (confirm.value) { pcAuth.validateField(confirm); }
+      });
+
+      pcAuth.attachLiveValidation(form);
+
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault(); form.setAttribute("data-pc-attempted", "true");
+        if (!pcAuth.validateForm(form)) return;
+        pcAuth.setLoading(submit,true,"Creating account…");
+        try {
+          var user=await pcApi.register({fullName:document.getElementById("reg-name").value.trim(),email:document.getElementById("reg-email").value.trim(),mobile:document.getElementById("reg-mobile").value.replace(/\s|-/g,""),password:password.value});
+          pc.toast("Account created for " + user.fullName + ".",{type:"success",title:"Registration successful"});
+          setTimeout(function(){window.location.href="citizen-dashboard.html";},500);
+        } catch(e){pc.toast(e.message,{type:"danger",title:"Registration failed"});}
+        finally{pcAuth.setLoading(submit,false);}
+      });;
+    })();
+  </script>
+</body>
+</html>

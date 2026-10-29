@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>All Complaints — Admin — Public Complaint Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    html { scroll-behavior: smooth; }
+    /* Eleven columns (id, title, category, department, priority, AI confidence,
+       citizen, date, status, reports, actions) cannot share a tablet-width card
+       without breaking their headings mid-word, so the table keeps this readable
+       floor at EVERY width and .pc-table-wrap scrolls inside the card. At 80rem
+       the title column keeps ~165px and the rows stay 1-2 lines at 1366px; the
+       in-card scroll disappears from ~1560px up. */
+    #complaints-table-wrap table { min-width: 80rem; }
+    .pc-complaint-card { border: 1px solid var(--pc-border); border-radius: var(--pc-radius-lg);
+      background: var(--pc-surface); box-shadow: var(--pc-shadow); padding: 1rem; }
+    .pc-complaint-card + .pc-complaint-card { margin-top: .75rem; }
+    .pc-complaint-card .pc-cc-title { font-weight: 600; font-size: .95rem; }
+    .pc-complaint-card .pc-cc-meta { font-size: .8rem; color: var(--pc-text-muted); margin-top: .2rem; }
+    .pc-complaint-card .pc-cc-badges { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .55rem; align-items: center; }
+    .pc-filter-chip {
+      display: inline-flex; align-items: center; gap: .35rem;
+      background: var(--pc-primary-soft); color: var(--pc-primary-strong);
+      border: 1px solid var(--pc-primary); border-radius: 999px;
+      font-size: .78rem; font-weight: 600; padding: .12rem .4rem .12rem .6rem;
+    }
+    .pc-filter-chip button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: .85rem; line-height: 1; padding: .05rem .2rem; }
+    /* Scope switch */
+    .pc-scope-switch .pc-btn.active { background: var(--pc-primary); color: var(--pc-primary-contrast); }
+  </style>
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="admin">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="pc-navbar navbar navbar-expand-lg" aria-label="Main">
+    <div class="container-fluid">
+      <button class="btn pc-btn pc-btn-ghost text-white d-lg-none" type="button"
+              data-pc-sidebar-toggle aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
+      <a class="navbar-brand d-flex align-items-center" href="admin-dashboard.html">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="pc-role-chip" data-pc-role-chip>Super Admin</span>
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white position-relative" type="button"
+                  data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                  id="pc-notif-bell" aria-label="Notifications">
+            🔔
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="nav-unread-count" hidden>0</span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-0 pc-notif-menu">
+            <h6 class="dropdown-header">Notifications</h6>
+            <ul class="list-unstyled mb-0" id="nav-notification-list"></ul>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item text-center pc-meta" type="button" id="nav-mark-all-read">Mark all as read</button>
+            <a class="dropdown-item text-center pc-meta" href="admin-notifications.html">View all notifications</a>
+          </div>
+        </div>
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="pc-brand-glyph" aria-hidden="true" id="pc-user-initials">SV</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header pc-user-name">S. Verma · Super Admin</h6></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="admin-login.html">Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="pc-app-shell">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="pc-sidebar" aria-label="Admin navigation">
+      <nav class="pc-sidebar-nav">
+        <div class="pc-sidebar-label">Administration</div>
+        <a class="pc-sidebar-link" href="admin-dashboard.html">
+          <span class="pc-sidebar-glyph">▦</span> Dashboard</a>
+        <a class="pc-sidebar-link active" href="admin-complaints.html" aria-current="page">
+          <span class="pc-sidebar-glyph">☰</span> All Complaints</a>
+        <a class="pc-sidebar-link" href="admin-issues.html">
+          <span class="pc-sidebar-glyph">🔗</span> Shared Issues</a>
+        <a class="pc-sidebar-link" href="admin-review.html">
+          <span class="pc-sidebar-glyph">👁</span> Review Required</a>
+        <a class="pc-sidebar-link" href="admin-departments.html">
+          <span class="pc-sidebar-glyph">🏢</span> Departments</a>
+        <a class="pc-sidebar-link" href="admin-users.html">
+          <span class="pc-sidebar-glyph">👥</span> Department Users</a>
+        <a class="pc-sidebar-link" href="admin-analytics.html">
+          <span class="pc-sidebar-glyph">📈</span> Analytics</a>
+        <a class="pc-sidebar-link" href="admin-notifications.html">
+          <span class="pc-sidebar-glyph">🔔</span> Notifications
+          <span class="pc-badge pc-badge-neutral ms-auto" id="sidebar-unread" hidden>0 new</span></a>
+        <div class="pc-sidebar-label">Account</div>
+        <a class="pc-sidebar-link" href="admin-login.html">
+          <span class="pc-sidebar-glyph">⎋</span> Sign out</a>
+      </nav>
+      <div class="pc-sidebar-footer">Admin Portal · live system data</div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="pc-app-main" id="main-content">
+      <header class="pc-page-header pc-flex-between">
+        <div>
+          <h1>All Complaints</h1>
+          <p>System-wide view — filter to a single department when needed.</p>
+        </div>
+      </header>
+
+      <!-- ===================== SCOPE + FILTERS ===================== -->
+      <section class="pc-card mb-4" aria-labelledby="filters-title">
+        <div class="pc-card-header">
+          <span id="filters-title">Scope &amp; Filters</span>
+          <div class="pc-scope-switch btn-group" role="group" aria-label="Complaint scope">
+            <button class="pc-btn pc-btn-secondary pc-btn-sm active" type="button" id="scope-all"
+                    aria-pressed="true">All departments</button>
+            <button class="pc-btn pc-btn-secondary pc-btn-sm" type="button" id="scope-dept"
+                    aria-pressed="false">One department</button>
+          </div>
+        </div>
+        <div class="pc-card-body">
+          <div id="dept-select-row" class="mb-2" hidden>
+            <label class="form-label" for="flt-dept">Department</label>
+            <div class="d-flex gap-2 align-items-center flex-wrap">
+              <select class="form-select" id="flt-dept" style="max-width:22rem">
+                <option value="">Select a department…</option>
+              </select>
+              <button class="pc-btn pc-btn-primary" type="button" id="dept-apply">Apply</button>
+            </div>
+          </div>
+
+          <div class="pc-filterbar">
+            <label class="visually-hidden" for="flt-search">Search complaints</label>
+            <div class="pc-search flex-grow-1">
+              <input class="form-control" id="flt-search" type="search"
+                     placeholder="Search by ID, title, citizen or location…">
+              <button class="pc-btn pc-btn-primary" type="button">Search</button>
+            </div>
+
+            <label class="visually-hidden" for="flt-priority">Filter by priority</label>
+            <select class="form-select" id="flt-priority">
+              <option value="">All priorities</option>
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+              <option value="none">No priority yet</option>
+            </select>
+
+            <label class="visually-hidden" for="flt-status">Filter by status</label>
+            <select class="form-select" id="flt-status">
+              <option value="">All statuses</option>
+              <option value="submitted">Submitted</option>
+              <option value="analyzed">AI Analyzed</option>
+              <option value="assigned">Assigned</option>
+              <option value="under_review">Under Review</option>
+              <option value="in_progress">In Progress</option>
+              <option value="resolved">Resolved</option>
+              <option value="closed">Closed</option>
+              <option value="rejected">Rejected</option>
+              <option value="review_required">Review Required</option>
+            </select>
+
+            <label class="visually-hidden" for="flt-date">Filter by date</label>
+            <select class="form-select" id="flt-date">
+              <option value="">Any date</option>
+              <option value="24h">Last 24 hours</option>
+              <option value="7d">Last 7 days</option>
+              <option value="30d">Last 30 days</option>
+            </select>
+
+            <label class="visually-hidden" for="flt-sort">Sort complaints</label>
+            <select class="form-select" id="flt-sort">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="priority">Priority (high → low)</option>
+            </select>
+
+            <button class="pc-btn pc-btn-ghost" type="button" id="reset-filters">Reset</button>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2 align-items-center mt-2" id="active-filters" hidden>
+            <span class="pc-meta">Active:</span>
+            <button class="pc-btn pc-btn-ghost pc-btn-sm" type="button" id="clear-chips">Clear all</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== TABLE ===================== -->
+      <section id="table-view" aria-labelledby="tbl-title">
+        <div class="pc-card">
+          <div class="pc-card-header"><span id="tbl-title">Complaints</span>
+            <span class="pc-badge pc-badge-neutral" id="count-badge"></span>
+          </div>
+          <div class="pc-table-wrap" style="border:0;border-radius:0;box-shadow:none" id="complaints-table-wrap">
+            <table class="pc-table table table-hover align-middle">
+              <caption class="visually-hidden">All complaints across departments</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Complaint ID</th>
+                  <th scope="col">Title</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Department</th>
+                  <th scope="col">Priority</th>
+                  <th scope="col">AI Conf.</th>
+                  <th scope="col">Citizen</th>
+                  <th scope="col">Date</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Reports</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody id="complaint-rows"></tbody>
+            </table>
+          </div>
+          <div class="pc-pagination" id="table-pagination"></div>
+        </div>
+      </section>
+
+      <!-- ===================== CARDS ===================== -->
+      <section id="card-view" hidden aria-labelledby="card-view-title">
+        <h2 class="visually-hidden" id="card-view-title">Complaints as cards</h2>
+        <div id="complaint-cards"></div>
+        <div class="pc-card mt-3"><div class="pc-pagination" id="card-pagination"></div></div>
+      </section>
+
+      <!-- ===================== NO RESULTS ===================== -->
+      <section class="pc-card" id="no-results" hidden aria-labelledby="no-results-title">
+        <div class="pc-card-body">
+          <div class="pc-empty">
+            <div class="pc-empty-glyph" aria-hidden="true">🔍</div>
+            <h3 id="no-results-title">No complaints match your filters</h3>
+            <p>Try a different search term or remove some filters.</p>
+            <button class="pc-btn pc-btn-primary pc-btn-sm" type="button" id="no-results-reset">Clear all filters</button>
+          </div>
+        </div>
+      </section>
+
+      <p class="pc-meta mt-4">System-wide view: every complaint stored in the database is visible
+        to the admin. Use “One department” to reproduce the officer's department-filtered view.</p>
+    </main>
+  </div>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth-api.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      var PAGE_SIZE = 8;
+      var PRIORITY_RANK = { critical: 0, high: 1, medium: 2, low: 3 };
+      var state = {
+        dept: "", query: "", priority: "", status: "", date: "",
+        sort: "newest", page: 1
+      };
+
+      /* URL param: admin-complaints.html?priority=critical */
+      var params = new URLSearchParams(window.location.search);
+      if (params.get("priority")) { state.priority = params.get("priority"); }
+      if (params.get("department")) { state.dept = params.get("department"); }
+
+      /* Map one API DTO (GET /api/complaints) onto the row shape this page
+         renders. The API speaks the stored column vocabulary — description /
+         summary, priorityLevel, createdAt — not the rendered title / priority /
+         submittedOn, so every fetched list is passed through here before it
+         reaches the table. */
+      function mapComplaint(c) {
+        return {
+          id: c.id,
+          /* Citizen text is the heading; the AI summary is shown in the
+             analysis view, never used as the complaint title. */
+          title: String(c.description || "").slice(0, 90),
+          description: c.description,
+          location: c.location,
+          category: c.category || "Not analyzed",
+          department: c.department || "Pending",
+          priority: c.priorityLevel ? c.priorityLevel.toLowerCase() : null,
+          /* Shared issue (duplicate grouping): one row is one citizen REPORT, but
+             the status shown is the issue's authoritative status and reportCount
+             says how many reports that issue groups. */
+          status: String((c.issueStatus || c.status) || "").toLowerCase(),
+          reportCount: (c.reportCount && c.reportCount > 0) ? c.reportCount : 1,
+          issueGroupId: c.issueGroupId || null,
+          /* Filing citizen, resolved by the API from the complaint's user_id
+             (citizen_portal.citizen_users.full_name). */
+          citizen: c.citizenName || "—",
+          /* The stored complaint carries no AI confidence value, so the column
+             keeps its "—" fallback; a real value is displayed if the API ever
+             returns one (confCell renders whatever it is given). */
+          aiConfidence: null,
+          submittedOn: c.createdAt,
+          updatedOn: c.updatedAt || c.createdAt
+        };
+      }
+
+      var all = [];
+      var deptSelect = document.getElementById("flt-dept");
+      /* The department codes actually present in the data, in selector order.
+         Only the LABELS are rebuilt from these; every option VALUE stays the
+         internal token the API filters on. */
+      var departmentCodes = [];
+
+      /* Department option labels are built here instead of being left to the
+         DOM translation pass: a code with no catalog label would otherwise be
+         shown as its raw token ("ELECTRICITY_DEPARTMENT") in the middle of an
+         otherwise translated page. pc.deptLabel resolves the catalog label in
+         the active language and falls back to a readable form of the token. */
+      function fillDepartmentOptions() {
+        while (deptSelect.options.length > 1) { deptSelect.remove(1); }
+        departmentCodes.forEach(function (d) {
+          var opt = document.createElement("option");
+          opt.value = d; opt.textContent = pc.deptLabel(d);
+          deptSelect.appendChild(opt);
+        });
+        deptSelect.value = departmentCodes.indexOf(state.dept) < 0 ? "" : state.dept;
+      }
+
+      /* When a single department is selected we ask the backend to filter via
+         ?department= (real server-side filtering). All-departments mode fetches
+         the full set with no department param. Other filters (search/priority/
+         status/date/sort) then run client-side over the already department-
+         scoped result, matching the officer portal's behaviour. */
+      function baseList() {
+        return all.slice();
+      }
+
+      /* Single choke point for list data: the initial load and every re-scope
+         fetch the stored rows and map them onto the row shape, so the table and
+         the card view always render real stored values. */
+      async function fetchComplaints() {
+        var params = {};
+        if (state.dept) { params.department = state.dept; }
+        var rows = await pcApi.complaints(params);
+        return rows.map(mapComplaint);
+      }
+
+      /* Re-fetch from the backend with the current scope and re-render. Every
+         scope path (scope switch, department select, Apply button, chip
+         removal) goes through here, so the list can never show stale rows
+         from a previously selected department. */
+      async function applyDeptFilter() {
+        state.page = 1;
+        try {
+          all = await fetchComplaints();
+        } catch (e) {
+          pc.toast(e.message, { type: "danger", title: "Unable to load complaints" });
+          all = [];
+        }
+        render();
+      }
+
+      function filtered() {
+        var list = baseList();
+        var q = state.query.trim().toLowerCase();
+        if (q) {
+          list = list.filter(function (c) {
+            return [c.id, c.title, c.citizen, c.location, c.category, c.department]
+              .some(function (f) { return String(f || "").toLowerCase().indexOf(q) >= 0; });
+          });
+        }
+        if (state.priority) {
+          list = list.filter(function (c) {
+            return state.priority === "none" ? !c.priority : c.priority === state.priority;
+          });
+        }
+        if (state.status) {
+          list = list.filter(function (c) { return c.status === state.status; });
+        }
+        if (state.date) {
+          var hours = { "24h": 24, "7d": 168, "30d": 720 }[state.date];
+          var cutoff = Date.now() - hours * 3600 * 1000;
+          list = list.filter(function (c) { return new Date(c.submittedOn).getTime() >= cutoff; });
+        }
+        switch (state.sort) {
+          case "oldest": list.sort(function (a, b) { return new Date(a.submittedOn) - new Date(b.submittedOn); }); break;
+          case "priority": list.sort(function (a, b) {
+              return (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9) ||
+                     (new Date(b.submittedOn) - new Date(a.submittedOn));
+            }); break;
+          default: list.sort(function (a, b) { return new Date(b.submittedOn) - new Date(a.submittedOn); });
+        }
+        return list;
+      }
+
+      /* ---------------- Rendering ---------------- */
+      var DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+      /* Complaint timestamps arrive as ISO local date-times ("2026-10-05T18:50:22")
+         and are rendered in the project's date format. A bare date is split
+         manually so the displayed day never shifts with the viewer's timezone. */
+      function fmtDate(v) {
+        var s = String(v == null ? "" : v);
+        if (!s) { return "—"; }
+        if (DATE_ONLY.test(s)) {
+          var p = s.split("-");
+          return pc.formatDate(new Date(+p[0], +p[1] - 1, +p[2]));
+        }
+        return pc.formatDate(s);
+      }
+      function detailHref(id) { return "admin-complaint-detail.html?id=" + encodeURIComponent(id); }
+
+      function actionLink(id) {
+        var a = document.createElement("a");
+        a.className = "pc-btn pc-btn-outline pc-btn-sm";
+        a.href = detailHref(id);
+        a.textContent = "Open";
+        a.setAttribute("aria-label", pc.t("common.openComplaintAria", { id: id }, "Open complaint " + id));
+        return a;
+      }
+
+      /* Shared-issue action: deliberately a GHOST control, not a second outline
+         button. The two actions in a row are related but not equal — "Open"
+         takes the complaint, the issue id takes its shared group — and two
+         identically-styled buttons side by side read as one ambiguous cluster. */
+      function issueLink(issueGroupId, complaintId) {
+        var a = document.createElement("a");
+        a.className = "pc-btn pc-btn-ghost pc-btn-sm";
+        a.href = "admin-issues.html";
+        a.textContent = issueGroupId;
+        a.title = pc.t("common.openIssueTitle", null, "Open the shared issue this report belongs to");
+        a.setAttribute("aria-label", pc.t("common.openIssueAria", { id: issueGroupId }, "Open shared issue " + issueGroupId)
+            + (complaintId ? pc.t("common.forComplaintAria", { id: complaintId }, " for complaint " + complaintId) : ""));
+        return a;
+      }
+
+      /* The row's actions, in one container: a real flex group with a real gap
+         (see .pc-actions) so the pair keeps its separation at every zoom
+         level and wraps instead of colliding when the column narrows. */
+      function actionGroup(c) {
+        var group = document.createElement("div");
+        group.className = "pc-actions";
+        group.appendChild(actionLink(c.id));
+        if (c.issueGroupId) { group.appendChild(issueLink(c.issueGroupId, c.id)); }
+        return group;
+      }
+
+      /* AI confidence cell: renders the value it is given and falls back to "—"
+         when the API has none — today's stored complaints carry no confidence
+         value, and a number is never invented here. */
+      function confCell(conf) {
+        var td = document.createElement("td");
+        if (conf === null || conf === undefined || conf === "") {
+          td.innerHTML = '<span class="pc-meta">—</span>';
+          return td;
+        }
+        td.className = "pc-meta";
+        td.textContent = typeof conf === "number" ? conf + "%" : String(conf);
+        return td;
+      }
+
+      function renderTable(list) {
+        var tbody = document.getElementById("complaint-rows");
+        tbody.innerHTML = "";
+        list.forEach(function (c) {
+          var tr = document.createElement("tr");
+          tr.innerHTML =
+            '<td class="pc-id">' + pc.escapeHtml(c.id) + '</td>' +
+            /* Complaint text is stored data, never translated (§5): the title
+               cell is excluded from the i18n DOM pass. Category and department
+               show the localized DISPLAY label while the row keeps the raw
+               token for filtering/API calls (§4). */
+            '<td style="max-width:13rem" data-i18n-skip><strong style="font-size:.875rem">' + pc.escapeHtml(pc.systemText(c.title)) + '</strong></td>' +
+            '<td class="pc-meta">' + pc.escapeHtml(pc.i18n.label("category", c.category)) + '</td>' +
+            '<td class="pc-meta">' + pc.escapeHtml(pc.i18n.label("department", c.department)) + '</td>';
+
+          var tdPriority = document.createElement("td");
+          tdPriority.appendChild(c.priority ? pc.badge(c.priority, { priority: true })
+                                            : document.createTextNode("—"));
+          tr.appendChild(tdPriority);
+          tr.appendChild(confCell(c.aiConfidence ? c.aiConfidence.category : null));
+
+          var tdCitizen = document.createElement("td");
+          tdCitizen.className = "pc-meta";
+          tdCitizen.setAttribute("data-i18n-skip", ""); /* citizen name = data */
+          tdCitizen.textContent = c.citizen;
+          var tdDate = document.createElement("td");
+          tdDate.className = "pc-meta";
+          tdDate.textContent = fmtDate(c.submittedOn);
+          var tdStatus = document.createElement("td");
+          tdStatus.appendChild(pc.badge(c.status));
+          /* "N reports" is the number of citizen submissions grouped into this
+             issue - not a number of issues. */
+          var tdReports = document.createElement("td");
+          tdReports.className = "pc-meta";
+          tdReports.textContent = c.reportCount > 1
+            ? pc.t("issues.reportCount", { count: c.reportCount }, c.reportCount + " reports")
+            : "—";
+          tdReports.title = pc.t("issues.reportCountHelp", null,
+            "Citizen reports grouped into this one issue (not issue groups)");
+          var tdAction = document.createElement("td");
+          /* The action column, so the stylesheet can size it without touching
+             the other columns. The wrapping happens inside the .pc-actions
+             group, not on the cell. */
+          tdAction.className = "pc-action-cell";
+          tdAction.appendChild(actionGroup(c));
+
+          tr.appendChild(tdCitizen);
+          tr.appendChild(tdDate);
+          tr.appendChild(tdStatus);
+          tr.appendChild(tdReports);
+          tr.appendChild(tdAction);
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderCards(list) {
+        var wrap = document.getElementById("complaint-cards");
+        wrap.innerHTML = "";
+        list.forEach(function (c) {
+          var card = document.createElement("article");
+          card.className = "pc-complaint-card";
+          card.innerHTML =
+            '<div class="pc-cc-title" data-i18n-skip>' + pc.escapeHtml(pc.systemText(c.title)) + '</div>' +
+            '<div class="pc-id">' + pc.escapeHtml(c.id) + '</div>' +
+            '<div class="pc-cc-meta">' + pc.escapeHtml(pc.i18n.label("category", c.category)) + ' · ' + pc.escapeHtml(pc.i18n.label("department", c.department)) + '</div>' +
+            '<div class="pc-cc-meta">' + pc.escapeHtml(pc.t("table.citizen", null, "Citizen")) + ': ' + pc.escapeHtml(c.citizen) + ' · ' + fmtDate(c.submittedOn) + '</div>' +
+            (c.reportCount > 1
+              ? '<div class="pc-cc-meta"><strong>' +
+                  pc.escapeHtml(pc.t("issues.citizenReports", { count: c.reportCount }, c.reportCount + " citizen reports")) +
+                '</strong> ' + pc.escapeHtml(pc.t("issues.ofThisOneIssue", null, "of this one issue")) +
+                (c.issueGroupId ? ' (' + pc.escapeHtml(c.issueGroupId) + ')' : '') + '</div>'
+              : '') +
+            '<div class="pc-cc-badges" data-badges></div>' +
+            '<div class="d-flex justify-content-end mt-2" data-foot></div>';
+          var badges = card.querySelector("[data-badges]");
+          if (c.priority) { badges.appendChild(pc.badge(c.priority, { priority: true })); }
+          badges.appendChild(pc.badge(c.status));
+          card.querySelector("[data-foot]").appendChild(actionGroup(c));
+          wrap.appendChild(card);
+        });
+      }
+
+      function renderChips() {
+        var wrap = document.getElementById("active-filters");
+        var chips = [];
+        if (state.dept) { chips.push({ key: "dept", label: state.dept }); }
+        if (state.query) { chips.push({ key: "query", label: 'Search: "' + state.query + '"' }); }
+        if (state.priority) { chips.push({ key: "priority", label: state.priority === "none" ? "No priority yet" : pc.labelize(state.priority) }); }
+        if (state.status) { chips.push({ key: "status", label: pc.labelize(state.status) }); }
+        if (state.date) { chips.push({ key: "date", label: "Last " + state.date.replace("h", " hours").replace("d", " days") }); }
+        if (state.sort !== "newest") { chips.push({ key: "sort", label: { oldest: "Oldest first", priority: "By priority" }[state.sort] }); }
+
+        wrap.hidden = chips.length === 0;
+        wrap.querySelectorAll(".pc-filter-chip").forEach(function (chip) { chip.remove(); });
+        var clearBtn = document.getElementById("clear-chips");
+        chips.forEach(function (chip) {
+          var el = document.createElement("span");
+          el.className = "pc-filter-chip";
+          el.innerHTML = pc.escapeHtml(chip.label) +
+            ' <button type="button" aria-label="' + pc.escapeHtml(pc.t("common.removeFilterAria", { name: chip.label }, "Remove filter " + chip.label)) + '">&times;</button>';
+          el.querySelector("button").addEventListener("click", function () { removeFilter(chip.key); });
+          wrap.insertBefore(el, clearBtn);
+        });
+      }
+
+      async function removeFilter(key) {
+        if (key === "dept") {
+          /* Scope change: re-fetch the full set from the backend so the list
+             does not keep the previously department-scoped rows. */
+          state.dept = ""; deptSelect.value = ""; setScopeUi();
+          await applyDeptFilter();
+          return;
+        }
+        if (key === "query") { state.query = ""; document.getElementById("flt-search").value = ""; }
+        if (key === "priority") { state.priority = ""; document.getElementById("flt-priority").value = ""; }
+        if (key === "status") { state.status = ""; document.getElementById("flt-status").value = ""; }
+        if (key === "date") { state.date = ""; document.getElementById("flt-date").value = ""; }
+        if (key === "sort") { state.sort = "newest"; document.getElementById("flt-sort").value = "newest"; }
+        state.page = 1; render();
+      }
+
+      function renderPaginationFor(containerId, total) {
+        pc.renderPagination(containerId, {
+          page: state.page, pageSize: PAGE_SIZE, total: total,
+          onChange: function (page) { state.page = page; render(); }
+        });
+      }
+
+      function setScopeUi() {
+        var inDeptMode = !!state.dept;
+        document.getElementById("dept-select-row").hidden = !inDeptMode;
+        document.getElementById("scope-all").classList.toggle("active", !inDeptMode);
+        document.getElementById("scope-dept").classList.toggle("active", inDeptMode);
+        document.getElementById("scope-all").setAttribute("aria-pressed", !inDeptMode ? "true" : "false");
+        document.getElementById("scope-dept").setAttribute("aria-pressed", inDeptMode ? "true" : "false");
+      }
+
+      function render() {
+        var list = filtered();
+        document.getElementById("table-view").hidden = list.length === 0 || window.innerWidth < 768;
+        document.getElementById("card-view").hidden = list.length === 0 || window.innerWidth >= 768;
+        document.getElementById("no-results").hidden = list.length !== 0;
+        if (!list.length) { return; }
+
+        var pageList = list.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE);
+        document.getElementById("count-badge").textContent =
+          state.dept
+            ? pc.t("filters.countFoundInDept", { count: list.length, dept: pc.i18n.label("department", state.dept) }, list.length + " found · " + state.dept)
+            : pc.t("filters.countFound", { count: list.length }, list.length + " found");
+        if (window.innerWidth >= 768) {
+          renderTable(pageList);
+          renderPaginationFor("#table-pagination", list.length);
+        } else {
+          renderCards(pageList);
+          renderPaginationFor("#card-pagination", list.length);
+        }
+        renderChips();
+      }
+
+      var renderScheduled = false;
+      function scheduleRender() {
+        if (renderScheduled) { return; }
+        renderScheduled = true;
+        requestAnimationFrame(function () {
+          renderScheduled = false;
+          render();
+        });
+      }
+
+      /* ---------------- Events ---------------- */
+      document.getElementById("scope-all").addEventListener("click", async function () {
+        state.dept = ""; deptSelect.value = ""; setScopeUi();
+        await applyDeptFilter();
+      });
+      document.getElementById("scope-dept").addEventListener("click", function () {
+        /* Enter "one department" scope mode. The dropdown is now visible so
+           the user can pick a department; no backend call happens until a
+           department is actually chosen. */
+        if (!state.dept) {
+          /* Show the department selector even before a department is chosen,
+             so the user can make a selection. */
+          document.getElementById("dept-select-row").hidden = false;
+          document.getElementById("scope-dept").classList.add("active");
+          document.getElementById("scope-dept").setAttribute("aria-pressed", "true");
+          document.getElementById("scope-all").classList.remove("active");
+          document.getElementById("scope-all").setAttribute("aria-pressed", "false");
+          deptSelect.focus();
+        }
+      });
+      deptSelect.addEventListener("change", async function () {
+        state.dept = this.value;
+        await applyDeptFilter();
+      });
+      document.getElementById("dept-apply").addEventListener("click", async function () {
+        /* Explicit Apply: (re)apply the department currently chosen in the
+           selector through the backend ?department= filter. */
+        state.dept = deptSelect.value;
+        if (!state.dept) { deptSelect.focus(); }
+        await applyDeptFilter();
+      });
+      document.getElementById("flt-search").addEventListener("input", function () {
+        state.query = this.value; state.page = 1; scheduleRender();
+      });
+      document.getElementById("flt-priority").addEventListener("change", function () {
+        state.priority = this.value; state.page = 1; scheduleRender();
+      });
+      document.getElementById("flt-status").addEventListener("change", function () {
+        state.status = this.value; state.page = 1; scheduleRender();
+      });
+      document.getElementById("flt-date").addEventListener("change", function () {
+        state.date = this.value; state.page = 1; scheduleRender();
+      });
+      document.getElementById("flt-sort").addEventListener("change", function () {
+        state.sort = this.value; state.page = 1; scheduleRender();
+      });
+      function resetFilters() {
+        state.query = ""; state.priority = ""; state.status = ""; state.date = "";
+        state.sort = "newest"; state.page = 1;
+        ["flt-search", "flt-priority", "flt-status", "flt-date"].forEach(function (id) {
+          document.getElementById(id).value = "";
+        });
+        document.getElementById("flt-sort").value = "newest";
+        scheduleRender();
+      }
+      document.getElementById("reset-filters").addEventListener("click", resetFilters);
+      document.getElementById("clear-chips").addEventListener("click", resetFilters);
+      document.getElementById("no-results-reset").addEventListener("click", resetFilters);
+      window.addEventListener("resize", scheduleRender);
+      /* Counts and badge text are the only strings built by interpolation on
+         this page; re-render them when the language changes. The department
+         option labels are rebuilt too, because a label is composed rather than
+         matched by the DOM pass. */
+      window.addEventListener("pc:language-changed", function () {
+        fillDepartmentOptions();
+        render();
+      });
+
+      setScopeUi();
+
+      /* Load live rows from the REST API. In "One department" mode the backend
+         does the department filtering via ?department=; in "All departments"
+         mode we fetch the full set. The department selector is populated from
+         the departments actually present in the data. */
+      (async function initLive() {
+        try {
+          all = await fetchComplaints();
+        } catch (e) {
+          pc.toast(e.message, { type: "danger", title: "Unable to load complaints" });
+          all = [];
+        }
+        var departments = [];
+        all.forEach(function (c) {
+          if (c.department && c.department !== "Pending" && departments.indexOf(c.department) < 0) { departments.push(c.department); }
+        });
+        departments.sort();
+        departmentCodes = departments;
+        fillDepartmentOptions();
+        if (state.dept && departments.indexOf(state.dept) < 0) { state.dept = ""; setScopeUi(); deptSelect.value = ""; }
+        else { deptSelect.value = state.dept; }
+        render();
+      })();
+
+      /* Frame labels that are composed with a complaint / issue id (the action
+         aria-labels, the filter-remove buttons) cannot be re-matched by the DOM
+         pass, so the table is rebuilt when the language changes. */
+      pc.i18n.onLangChange(render);
+    })();
+  </script>
+  <script src="js/auth-guard.js"></script>
+</body>
+</html>

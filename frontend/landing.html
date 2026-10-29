@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Public Complaint Intelligence System — Report. AI routes. You track.</title>
+  <meta name="description" content="Report civic issues such as damaged roads, water leaks or broken street lights. AI classifies and prioritizes each complaint and routes it to the responsible department.">
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    /* ---- Landing-page-scoped layout only (design tokens untouched) ---- */
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+    /* Public navbar: Login/Register buttons need contrast on the green bar */
+    .pc-navbar .pc-btn-secondary { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.45); }
+    .pc-navbar .pc-btn-secondary:hover { background: rgba(255,255,255,.22); color: #fff; }
+    .pc-navbar .pc-btn-primary { background: #fff; color: var(--pc-primary); border-color: #fff; }
+    .pc-navbar .pc-btn-primary:hover { background: var(--pc-primary-soft); color: var(--pc-primary-strong); }
+    .pc-navbar .nav-link { padding: .5rem .9rem; }
+
+    /* Hero */
+    .pc-hero {
+      background: linear-gradient(180deg, var(--pc-primary-strong) 0%, var(--pc-primary) 78%, #1a6b3c 100%);
+      color: #fff;
+      padding: 4.5rem 0 5rem;
+    }
+    .pc-hero .pc-eyebrow {
+      display: inline-block;
+      font-size: .78rem;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      background: rgba(255,255,255,.14);
+      border: 1px solid rgba(255,255,255,.28);
+      border-radius: 999px;
+      padding: .3rem .85rem;
+      margin-bottom: 1.1rem;
+    }
+    .pc-hero h1 { font-weight: 700; font-size: clamp(1.7rem, 3.4vw, 2.7rem); line-height: 1.2; }
+    .pc-hero p.lead { max-width: 44rem; color: rgba(255,255,255,.88); }
+    .pc-hero .pc-btn-lg { padding: .65rem 1.5rem; }
+
+    /* Shared section scaffolding */
+    .pc-section { padding: 3.5rem 0; }
+    .pc-section-alt { background: var(--pc-surface); border-block: 1px solid var(--pc-border); }
+    .pc-section-title { font-size: 1.45rem; font-weight: 700; margin-bottom: .35rem; }
+    .pc-section-sub { color: var(--pc-text-muted); max-width: 46rem; margin-bottom: 2rem; }
+
+    /* How it works: numbered step cards with connector arrows */
+    .pc-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: .75rem; }
+    .pc-step {
+      background: var(--pc-surface);
+      border: 1px solid var(--pc-border);
+      border-radius: var(--pc-radius-lg);
+      box-shadow: var(--pc-shadow);
+      padding: 1.1rem .9rem;
+      position: relative;
+    }
+    .pc-step-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 1.7rem; height: 1.7rem; border-radius: 50%;
+      background: var(--pc-primary); color: var(--pc-primary-contrast);
+      font-weight: 700; font-size: .85rem; margin-bottom: .6rem;
+    }
+    .pc-step h3 { font-size: .95rem; font-weight: 600; margin-bottom: .3rem; }
+    .pc-step p { font-size: .82rem; color: var(--pc-text-muted); margin: 0; }
+    .pc-step .pc-step-arrow {
+      position: absolute; right: -.85rem; top: 50%; transform: translateY(-50%);
+      color: var(--pc-border-strong); font-size: 1.1rem; z-index: 1;
+    }
+    .pc-step:last-child .pc-step-arrow { display: none; }
+
+    /* Category + feature cards */
+    .pc-cat-grid, .pc-feature-grid {
+      display: grid; gap: 1rem;
+      grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    }
+    .pc-feature-grid { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+    .pc-cat-card, .pc-feature-card {
+      background: var(--pc-surface);
+      border: 1px solid var(--pc-border);
+      border-radius: var(--pc-radius-lg);
+      box-shadow: var(--pc-shadow);
+      padding: 1.15rem 1.1rem;
+    }
+    .pc-cat-glyph, .pc-feature-glyph {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 2.4rem; height: 2.4rem; border-radius: var(--pc-radius);
+      background: var(--pc-primary-soft); color: var(--pc-primary);
+      font-size: 1.15rem; margin-bottom: .7rem;
+    }
+    .pc-cat-card h3, .pc-feature-card h3 { font-size: 1rem; font-weight: 600; margin-bottom: .25rem; }
+    .pc-cat-card p, .pc-feature-card p { font-size: .86rem; color: var(--pc-text-muted); margin: 0; }
+
+    /* About + footer */
+    .pc-about { max-width: 52rem; }
+    .pc-footer { background: var(--pc-primary-strong); color: rgba(255,255,255,.85); padding: 2.25rem 0 1.5rem; }
+    .pc-footer a { color: rgba(255,255,255,.85); text-decoration: none; }
+    .pc-footer a:hover { color: #fff; text-decoration: underline; }
+    .pc-footer h6 { color: #fff; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
+    .pc-footer .pc-footer-legal {
+      border-top: 1px solid rgba(255,255,255,.2);
+      margin-top: 1.5rem; padding-top: 1rem;
+      font-size: .8rem; color: rgba(255,255,255,.65);
+    }
+
+    @media (max-width: 991.98px) {
+      .pc-steps { grid-template-columns: 1fr; }
+      .pc-step { display: flex; gap: .9rem; align-items: flex-start; }
+      .pc-step .pc-step-num { margin-bottom: 0; flex: none; }
+      .pc-step .pc-step-arrow { right: auto; left: 2.6rem; top: 2.1rem; transform: rotate(90deg); }
+      .pc-step:last-child .pc-step-arrow { display: none; }
+      .pc-hero { padding: 3rem 0 3.5rem; }
+    }
+  </style>
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="citizen">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <!-- ===================== 1. NAVBAR ===================== -->
+  <nav class="pc-navbar navbar navbar-expand-lg" aria-label="Main">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center" href="#home">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#landing-nav"
+              aria-controls="landing-nav" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="landing-nav">
+        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+          <li class="nav-item"><a class="nav-link active" href="#home" aria-current="page">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="#how-it-works">How It Works</a></li>
+          <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
+          <li class="nav-item ms-lg-2">
+            <a class="pc-btn pc-btn-secondary pc-btn-sm" href="citizen-login.html">Login</a>
+          </li>
+          <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
+            <a class="pc-btn pc-btn-primary pc-btn-sm" href="citizen-register.html">Register</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main-content">
+
+    <!-- ===================== 2. HERO ===================== -->
+    <section class="pc-hero" id="home" aria-labelledby="hero-title">
+      <div class="container">
+        <span class="pc-eyebrow">AI-Based Public Complaint Intelligence &amp; Resolution Prioritization System</span>
+        <h1 id="hero-title">Report a civic issue once.<br>AI routes it. You track the fix.</h1>
+        <p class="lead mt-3">
+          Damaged roads, water leaks, missed garbage collection, broken street lights —
+          describe the problem in your own words. The system classifies your complaint,
+          calculates its priority, and forwards it to the responsible department.
+          Follow every status change until the issue is resolved.
+        </p>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <a class="pc-btn pc-btn-lg" href="citizen-submit-complaint.html">Submit a Complaint</a>
+          <a class="pc-btn pc-btn-lg pc-btn-outline-light" href="citizen-my-complaints.html">Track Complaint</a>
+        </div>
+        <p class="mt-3 mb-0" style="font-size:.85rem;color:rgba(255,255,255,.75)">
+          No account needed to browse. Registration is only required to submit and track complaints.
+        </p>
+      </div>
+    </section>
+
+    <!-- ===================== 3. HOW IT WORKS ===================== -->
+    <section class="pc-section" id="how-it-works" aria-labelledby="hiw-title">
+      <div class="container">
+        <h2 class="pc-section-title" id="hiw-title">How It Works</h2>
+        <p class="pc-section-sub">Five steps from your report to the fix — the AI does the sorting, the departments do the work, and you see every update.</p>
+
+        <ol class="pc-steps list-unstyled">
+          <li class="pc-step">
+            <span class="pc-step-num" aria-hidden="true">1</span>
+            <div><h3>Citizen submits complaint</h3>
+              <p>Describe the issue, add the location, and submit — it takes under two minutes.</p></div>
+            <span class="pc-step-arrow" aria-hidden="true">→</span>
+          </li>
+          <li class="pc-step">
+            <span class="pc-step-num" aria-hidden="true">2</span>
+            <div><h3>AI analyzes complaint</h3>
+              <p>The system detects the category, estimates severity and urgency, and flags possible duplicates.</p></div>
+            <span class="pc-step-arrow" aria-hidden="true">→</span>
+          </li>
+          <li class="pc-step">
+            <span class="pc-step-num" aria-hidden="true">3</span>
+            <div><h3>Department receives complaint</h3>
+              <p>The complaint is routed to the responsible department together with its calculated priority.</p></div>
+            <span class="pc-step-arrow" aria-hidden="true">→</span>
+          </li>
+          <li class="pc-step">
+            <span class="pc-step-num" aria-hidden="true">4</span>
+            <div><h3>Department resolves complaint</h3>
+              <p>Officers work on the issue and record each action on the complaint timeline.</p></div>
+            <span class="pc-step-arrow" aria-hidden="true">→</span>
+          </li>
+          <li class="pc-step">
+            <span class="pc-step-num" aria-hidden="true">5</span>
+            <div><h3>Citizen receives update</h3>
+              <p>You are notified at every status change until the complaint is resolved and closed.</p></div>
+            <span class="pc-step-arrow" aria-hidden="true">→</span>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ===================== 4. CATEGORIES ===================== -->
+    <section class="pc-section pc-section-alt" id="categories" aria-labelledby="cat-title">
+      <div class="container">
+        <h2 class="pc-section-title" id="cat-title">Complaint Categories</h2>
+        <p class="pc-section-sub">Six service areas are covered at launch. The AI assigns the category automatically — you only need to describe the problem.</p>
+
+        <div class="pc-cat-grid">
+          <div class="pc-cat-card">
+            <span class="pc-cat-glyph" aria-hidden="true">🛣</span>
+            <h3>Roads</h3>
+            <p>Potholes, damaged footpaths, and unsafe road surfaces.</p>
+          </div>
+          <div class="pc-cat-card">
+            <span class="pc-cat-glyph" aria-hidden="true">💧</span>
+            <h3>Water</h3>
+            <p>Supply leaks, contaminated water, and broken taps or pipelines.</p>
+          </div>
+          <div class="pc-cat-card">
+            <span class="pc-cat-glyph" aria-hidden="true">🗑</span>
+            <h3>Sanitation</h3>
+            <p>Missed garbage collection, overflowing bins, and littering.</p>
+          </div>
+          <div class="pc-cat-card">
+            <span class="pc-cat-glyph" aria-hidden="true">⚡</span>
+            <h3>Electricity</h3>
+            <p>Outages, exposed wiring, and damaged poles or street lights.</p>
+          </div>
+          <div class="pc-cat-card">
+            <span class="pc-cat-glyph" aria-hidden="true">🚦</span>
+            <h3>Traffic</h3>
+            <p>Faulty signals, blocked junctions, and unsafe pedestrian crossings.</p>
+          </div>
+          <div class="pc-cat-card">
+            <span class="pc-cat-glyph" aria-hidden="true">🌊</span>
+            <h3>Drainage</h3>
+            <p>Clogged drains, street flooding, and stagnant water.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 5. FEATURES ===================== -->
+    <section class="pc-section" id="features" aria-labelledby="feat-title">
+      <div class="container">
+        <h2 class="pc-section-title" id="feat-title">What the System Does</h2>
+        <p class="pc-section-sub">Complaints are not read in arrival order — they are understood, scored, and sent where they can be acted on.</p>
+
+        <div class="pc-feature-grid">
+          <div class="pc-feature-card">
+            <span class="pc-feature-glyph" aria-hidden="true">🏷</span>
+            <h3>AI-assisted classification</h3>
+            <p>Every complaint is automatically categorized and screened for similar earlier reports.</p>
+          </div>
+          <div class="pc-feature-card">
+            <span class="pc-feature-glyph" aria-hidden="true">📊</span>
+            <h3>Priority-based processing</h3>
+            <p>Severity, safety risk, and repeated reports feed a transparent priority score:</p>
+            <div class="d-flex flex-wrap gap-1 mt-2" id="priority-demo" aria-label="Priority levels from Critical to Low"></div>
+          </div>
+          <div class="pc-feature-card">
+            <span class="pc-feature-glyph" aria-hidden="true">🏢</span>
+            <h3>Department routing</h3>
+            <p>Complaints go straight to the responsible department, with the AI recommendation checked before assignment.</p>
+          </div>
+          <div class="pc-feature-card">
+            <span class="pc-feature-glyph" aria-hidden="true">📍</span>
+            <h3>Complaint tracking</h3>
+            <p>Follow your complaint's journey from submission to resolution on a clear, public timeline.</p>
+          </div>
+          <div class="pc-feature-card">
+            <span class="pc-feature-glyph" aria-hidden="true">🔔</span>
+            <h3>Status notifications</h3>
+            <p>Get notified the moment your complaint is analyzed, assigned, in progress, or resolved.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== ABOUT ===================== -->
+    <section class="pc-section pc-section-alt" id="about" aria-labelledby="about-title">
+      <div class="container">
+        <h2 class="pc-section-title" id="about-title">About This System</h2>
+        <div class="pc-about">
+          <p>
+            The <strong>AI-Based Public Complaint Intelligence and Resolution Prioritization System</strong>
+            is a software engineering project that demonstrates how artificial intelligence can support
+            civic complaint handling: complaints written in free text are classified, scored for priority,
+            routed to departments, and tracked to resolution.
+          </p>
+          <p class="mb-2">
+            This site is a <strong>demonstration build</strong>:
+          </p>
+          <ul class="pc-meta mb-3">
+            <li>All complaints and statistics shown are sample data.</li>
+            <li>No real complaint data is collected at this stage.</li>
+            <li>The system is not connected to, or affiliated with, any government department.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================== 6. FOOTER ===================== -->
+  <footer class="pc-footer">
+    <div class="container">
+      <div class="row gy-4">
+        <div class="col-12 col-md-5">
+          <span class="d-flex align-items-center mb-2">
+            <span class="pc-brand-glyph" style="background:rgba(255,255,255,.15)" aria-hidden="true">⚖</span>
+            <strong style="color:#fff">Public Complaint Portal</strong>
+          </span>
+          <p class="mb-0" style="font-size:.88rem;max-width:26rem">
+            One place to report civic issues — classified by AI, prioritized for response,
+            routed to the right department, and tracked until resolved.
+          </p>
+        </div>
+        <div class="col-6 col-md-3">
+          <h6>Portal</h6>
+          <ul class="list-unstyled mb-0" style="font-size:.9rem">
+            <li><a href="#home">Home</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="#categories">Categories</a></li>
+            <li><a href="#features">Features</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-md-4">
+          <h6>Account</h6>
+          <ul class="list-unstyled mb-0" style="font-size:.9rem">
+            <li><a href="citizen-login.html">Login</a></li>
+            <li><a href="citizen-register.html">Register</a></li>
+            <li><a href="citizen-submit-complaint.html">Submit a Complaint</a></li>
+            <li><a href="citizen-my-complaints.html">Track Complaint</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="pc-footer-legal">
+        © 2026 AI-Based Public Complaint Intelligence and Resolution Prioritization System —
+        demonstration project. Not connected to any government department.
+      </div>
+    </div>
+  </footer>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script>
+    /* Landing-page demo wiring — no backend; buttons explain the next module. */
+    (function () {
+      "use strict";
+
+      /* Priority ladder demo (reuses pc.badge from the design system) */
+      var ladder = document.getElementById("priority-demo");
+      ["critical", "high", "medium", "low"].forEach(function (p) {
+        ladder.appendChild(pc.badge(p, { priority: true }));
+      });
+
+    })();
+  </script>
+</body>
+</html>

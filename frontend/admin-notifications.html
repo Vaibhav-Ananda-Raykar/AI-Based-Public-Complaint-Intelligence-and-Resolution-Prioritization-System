@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notifications — Admin Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="admin">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="pc-navbar navbar navbar-expand-lg" aria-label="Main">
+    <div class="container-fluid">
+      <button class="btn pc-btn pc-btn-ghost text-white d-lg-none" type="button"
+              data-pc-sidebar-toggle aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
+      <a class="navbar-brand d-flex align-items-center" href="admin-dashboard.html">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="pc-role-chip" data-pc-role-chip>Super Admin</span>
+
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white position-relative" type="button" id="pc-notif-bell"
+                  data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                  aria-label="Notifications">
+            🔔
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                  id="nav-unread-count">0</span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-0 pc-notif-menu">
+            <h6 class="dropdown-header">Notifications</h6>
+            <ul class="list-unstyled mb-0" id="nav-notification-list"></ul>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item text-center pc-meta" type="button" id="nav-mark-all-read">Mark all as read</button>
+          </div>
+        </div>
+
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white" type="button"
+                  data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="pc-brand-glyph" aria-hidden="true" id="pc-user-initials">SV</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header pc-user-name">S. Verma · Super Admin</h6></li>
+            <li><a class="dropdown-item" href="admin-dashboard.html">Dashboard</a></li>
+            <li><a class="dropdown-item" href="admin-users.html">Department Users</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="admin-login.html">Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="pc-app-shell">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="pc-sidebar" aria-label="Admin navigation">
+      <nav class="pc-sidebar-nav">
+        <div class="pc-sidebar-label">Administration</div>
+        <a class="pc-sidebar-link" href="admin-dashboard.html">
+          <span class="pc-sidebar-glyph">▦</span> Dashboard</a>
+        <a class="pc-sidebar-link" href="admin-complaints.html">
+          <span class="pc-sidebar-glyph">☰</span> All Complaints</a>
+        <a class="pc-sidebar-link" href="admin-issues.html">
+          <span class="pc-sidebar-glyph">🔗</span> Shared Issues</a>
+        <a class="pc-sidebar-link" href="admin-review.html">
+          <span class="pc-sidebar-glyph">👁</span> Review Required</a>
+        <a class="pc-sidebar-link" href="admin-departments.html">
+          <span class="pc-sidebar-glyph">🏢</span> Departments</a>
+        <a class="pc-sidebar-link" href="admin-users.html">
+          <span class="pc-sidebar-glyph">👥</span> Department Users</a>
+        <a class="pc-sidebar-link" href="admin-analytics.html">
+          <span class="pc-sidebar-glyph">📈</span> Analytics</a>
+        <a class="pc-sidebar-link active" href="admin-notifications.html" aria-current="page">
+          <span class="pc-sidebar-glyph">🔔</span> Notifications
+          <span class="pc-badge pc-badge-neutral ms-auto" id="sidebar-unread">0 new</span></a>
+
+        <div class="pc-sidebar-label">Account</div>
+        <a class="pc-sidebar-link" href="admin-login.html">
+          <span class="pc-sidebar-glyph">⎋</span> Sign out</a>
+      </nav>
+      <div class="pc-sidebar-footer">Admin Portal</div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="pc-app-main" id="main-content">
+
+      <header class="pc-page-header pc-flex-between">
+        <div>
+          <h1>Notifications</h1>
+          <p>System-wide alerts — review queue, low-confidence AI classifications and department backlog.</p>
+        </div>
+        <span class="pc-badge pc-badge-neutral" id="notification-summary">0 unread</span>
+      </header>
+
+      <section class="pc-card" aria-labelledby="notif-list-title">
+        <div class="pc-card-header pc-flex-between flex-wrap gap-2">
+          <span id="notif-list-title">All Notifications</span>
+          <div class="pc-notifications-toolbar">
+            <button class="pc-btn pc-btn-secondary pc-btn-sm" type="button" id="filter-toggle"
+                    aria-pressed="false">Show unread only</button>
+            <button class="pc-btn pc-btn-ghost pc-btn-sm" type="button" id="mark-all-read">Mark all as read</button>
+          </div>
+        </div>
+        <ul class="list-unstyled mb-0" id="page-notification-list"></ul>
+        <div class="pc-card-footer">
+          <span class="pc-meta">Alerts are derived from stored complaints system-wide — read state is saved
+            server-side, so it is identical on every device and after every restart.</span>
+        </div>
+      </section>
+
+      <div class="pc-card mt-4">
+        <div class="pc-card-body">
+          <p class="pc-meta mb-0"><strong style="font-size:.85rem">Queue practice:</strong> new complaints await a
+            department assignment, and review-required items need a manual category decision. Alerts refresh when
+            this tab becomes active.</p>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth-api.js"></script>
+  <script src="js/notifications-page.js"></script>
+  <script src="js/auth-guard.js"></script>
+</body>
+</html>

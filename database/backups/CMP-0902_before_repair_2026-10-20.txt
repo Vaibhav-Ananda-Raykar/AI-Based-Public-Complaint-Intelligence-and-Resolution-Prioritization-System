@@ -1,0 +1,15 @@
+# CMP-0902 pre-repair snapshot 2026-10-20T04:53:12Z
+## complaints
+id	user_id	description	category	problem_type	analysis_location	location	severity	urgency	safety_risk	affected_people	department	summary	suggested_action	priority_score	priority_level	related_count	issue_group_id	group_link_state	group_link_score	status	assigned_officer_id	assigned_officer_name	assigned_at	created_at	updated_at	analyzed_at	resolution_text	resolution_by	resolution_at
+CMP-0902	1	Near the alum area in pond there is one electrical wire of active current spell down in water and there fishes in the pond died because of shock of current	WATER	WATER_SHORTAGE	Hostel Block B	slum area, main road	7	HIGH	MEDIUM	200	WATER_DEPARTMENT	Water shortage affecting the hostel block.	Restore supply and inspect the pipeline.	53	MEDIUM	1	ISS-0601	LEADER		ANALYZED				2026-10-20T09:50:08	2026-10-20T09:50:09	2026-10-20T09:50:09			
+## complaint_analysis_jobs
+complaint_id	status	attempts	max_attempts	next_attempt_at	lease_until	last_error	provider	model	duration_ms	created_at	updated_at
+CMP-0902	COMPLETED	1	3	2026-10-20T09:50:08			MockAIProvider	deterministic-mock	157	2026-10-20T09:50:08	2026-10-20T09:50:09
+## issue_groups
+id	status	category	department	severity	priority_score	priority_level	representative_complaint_id	assigned_officer_id	assigned_officer_name	assigned_at	created_at	updated_at
+ISS-0601	ANALYZED	WATER	WATER_DEPARTMENT	7	53	MEDIUM	CMP-0902				2026-10-20T09:50:08	2026-10-20T09:50:09
+## issue_group_events
+id	group_id	complaint_id	event_type	actor	actor_role	reason	detail	created_at
+1729	ISS-0601	CMP-0902	GROUP_CREATED	system	SYSTEM	Issue opened from the first report of this text and location.	link=new_group	2026-10-20T09:50:08
+1730	ISS-0601		PRIORITY_RECALCULATED	system	SYSTEM	Issue priority recalculated from its reports.	reports=1 independent_reports=1 severity=7 score=53 level=MEDIUM	2026-10-20T09:50:09
+1731	ISS-0601		STATUS_CHANGED	system	SYSTEM	Shared issue status changed.	from=PENDING_ANALYSIS to=ANALYZED reports=1	2026-10-20T09:50:09

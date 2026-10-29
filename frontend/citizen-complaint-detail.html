@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Complaint Details — Public Complaint Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    /* Page-scoped layout only (design tokens, no system changes) */
+    .pc-detail-head { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+
+    .pc-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; }
+    .pc-detail-item .pc-detail-key {
+      font-size: .74rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: .05em; color: var(--pc-text-muted);
+    }
+    .pc-detail-item .pc-detail-value { font-size: .95rem; font-weight: 600; margin-top: .1rem; }
+
+    .pc-confbar { height: .35rem; border-radius: 999px; background: var(--pc-body-bg); overflow: hidden; margin-top: .3rem; }
+    .pc-confbar span { display: block; height: 100%; border-radius: 999px; background: var(--pc-primary); }
+
+    .pc-ai-tag {
+      display: inline-flex; align-items: center; gap: .4rem;
+      font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+      color: var(--pc-primary-strong); background: var(--pc-primary-soft);
+      border: 1px solid var(--pc-primary); border-radius: 999px; padding: .18rem .7rem;
+    }
+
+    /* ---------------- Uploaded / resolution images ---------------- */
+    .pc-photo-tile {
+      border: 1px solid var(--pc-border); border-radius: var(--pc-radius-lg);
+      background: var(--pc-body-bg); overflow: hidden; max-width: 20rem;
+    }
+    .pc-photo-tile .pc-photo-frame {
+      height: 9rem; display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; color: var(--pc-text-faint);
+      background: repeating-linear-gradient(45deg, var(--pc-border), var(--pc-border) 10px, var(--pc-body-bg) 10px, var(--pc-body-bg) 20px);
+    }
+    .pc-photo-tile.resolution .pc-photo-frame {
+      background: repeating-linear-gradient(45deg, var(--pc-primary-soft), var(--pc-primary-soft) 10px, var(--pc-surface) 10px, var(--pc-surface) 20px);
+    }
+    .pc-photo-tile .pc-photo-caption {
+      padding: .5rem .75rem; font-size: .78rem; color: var(--pc-text-muted);
+      border-top: 1px solid var(--pc-border); background: var(--pc-surface);
+    }
+
+    /* ---------------- Stage tracker (7 stages) ---------------- */
+    .pc-stagetracker { list-style: none; margin: 0; padding: 0; display: flex; }
+    .pc-stagetracker li {
+      flex: 1; min-width: 0; text-align: center; position: relative; padding: 0 .15rem 0;
+    }
+    .pc-stage-dot {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 1.7rem; height: 1.7rem; border-radius: 50%;
+      border: 2px solid var(--pc-border-strong); background: var(--pc-surface);
+      color: var(--pc-text-faint); font-size: .75rem; font-weight: 700;
+      position: relative; z-index: 1;
+    }
+    /* connector line between dots */
+    .pc-stagetracker li::after {
+      content: ""; position: absolute; top: .85rem; height: 2px;
+      left: calc(-50% + 1rem); right: calc(50% + 1rem);
+      background: var(--pc-border);
+    }
+    .pc-stagetracker li:first-child::after { display: none; }
+    .pc-stage-name { display: block; font-size: .72rem; margin-top: .45rem; color: var(--pc-text-faint); line-height: 1.25; }
+    .pc-stage-date { display: block; font-size: .68rem; color: var(--pc-text-faint); }
+    .pc-stage-current-tag {
+      display: inline-block; margin-top: .25rem; font-size: .62rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .05em;
+      color: var(--pc-primary-strong); background: var(--pc-primary-soft);
+      border: 1px solid var(--pc-primary); border-radius: 999px; padding: .05rem .45rem;
+    }
+
+    .pc-stagetracker li.done .pc-stage-dot { background: var(--pc-success); border-color: var(--pc-success); color: var(--pc-primary-contrast); }
+    .pc-stagetracker li.done::after { background: var(--pc-success); }
+    .pc-stagetracker li.done .pc-stage-name { color: var(--pc-text); }
+
+    .pc-stagetracker li.current .pc-stage-dot {
+      background: var(--pc-surface); border-color: var(--pc-primary); color: var(--pc-primary);
+      box-shadow: 0 0 0 .25rem var(--pc-primary-soft);
+    }
+    .pc-stagetracker li.current .pc-stage-name { color: var(--pc-primary-strong); font-weight: 700; }
+
+    .pc-stagetracker li.skipped .pc-stage-dot { border-style: dashed; }
+    .pc-stagetracker li.skipped::after { background: linear-gradient(90deg, var(--pc-border) 60%, transparent 0) repeat-x; background-size: 8px 2px; }
+
+    /* rejected terminator stage (inserted li) */
+    .pc-stagetracker li.rejected-stage .pc-stage-dot { background: var(--pc-danger); border-color: var(--pc-danger); color: var(--pc-primary-contrast); }
+    .pc-stagetracker li.rejected-stage::after { background: var(--pc-danger); }
+    .pc-stagetracker li.rejected-stage .pc-stage-name { color: var(--pc-danger); font-weight: 700; }
+    /* stages after a rejection are closed off */
+    .pc-stagetracker li.terminated .pc-stage-dot { opacity: .4; }
+    .pc-stagetracker li.terminated .pc-stage-name { text-decoration: line-through; }
+
+    @media (max-width: 767.98px) {
+      .pc-stagetracker { flex-direction: column; }
+      .pc-stagetracker li { display: flex; align-items: flex-start; gap: .8rem; padding: 0 0 1.1rem 0; text-align: left; }
+      .pc-stagetracker li .pc-stage-dot { flex: none; margin-top: .05rem; }
+      .pc-stagetracker li::after {
+        top: 1.9rem; bottom: -.15rem; left: .84rem; right: auto; width: 2px; height: auto;
+      }
+      .pc-stagetracker li:last-child::after { display: none; }
+      .pc-stage-name { margin-top: .1rem; }
+      .pc-stage-current-tag { display: block; width: fit-content; }
+    }
+
+    /* ---------------- Activity log remarks ---------------- */
+    .pc-remark {
+      margin-top: .45rem; padding: .5rem .7rem;
+      background: var(--pc-body-bg); border-left: 3px solid var(--pc-border-strong);
+      border-radius: 0 var(--pc-radius) var(--pc-radius) 0;
+      font-size: .82rem; color: var(--pc-text);
+    }
+    .pc-remark .pc-remark-by { font-weight: 600; font-size: .76rem; color: var(--pc-text-muted); display: block; margin-bottom: .15rem; }
+
+    /* ---------------- Notification history ---------------- */
+    .pc-notif-item { display: flex; gap: .75rem; padding: .7rem 0; }
+    .pc-notif-item + .pc-notif-item { border-top: 1px solid var(--pc-border); }
+    .pc-notif-icon {
+      width: 2rem; height: 2rem; flex: none; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--pc-body-bg); font-size: .9rem;
+    }
+    .pc-notif-item.unread .pc-notif-icon { background: var(--pc-primary-soft); }
+    .pc-notif-title { font-weight: 600; font-size: .875rem; }
+    .pc-notif-body { font-size: .82rem; color: var(--pc-text-muted); }
+
+    /* state accent for the whole header banner area */
+    .pc-state-banner { margin-bottom: 1.25rem; }
+  </style>
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="citizen">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="pc-navbar navbar navbar-expand-lg" aria-label="Main">
+    <div class="container-fluid">
+      <button class="btn pc-btn pc-btn-ghost text-white d-lg-none" type="button"
+              data-pc-sidebar-toggle aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
+      <a class="navbar-brand d-flex align-items-center" href="citizen-dashboard.html">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="pc-role-chip" data-pc-role-chip>Citizen</span>
+
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white position-relative" type="button"
+                  data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                  id="pc-notif-bell" aria-label="Notifications">
+            🔔
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="nav-unread-count" hidden>
+              0<span class="visually-hidden">unread notifications</span>
+            </span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-0 pc-notif-menu">
+            <h6 class="dropdown-header">Notifications</h6>
+            <ul class="list-unstyled mb-0" id="nav-notification-list"></ul>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item text-center pc-meta" type="button" id="nav-mark-all-read">Mark all as read</button>
+            <a class="dropdown-item text-center pc-meta" href="citizen-notifications.html">View all notifications</a>
+          </div>
+        </div>
+
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="pc-brand-glyph" aria-hidden="true" id="pc-user-initials">AS</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header"><span id="pc-user-name">Aarav Sharma</span></h6></li>
+            <li><a class="dropdown-item" href="citizen-profile.html">Profile</a></li>
+            <li><a class="dropdown-item" href="citizen-settings.html">Settings</a></li>
+            <li><a class="dropdown-item" href="citizen-reset-password.html">Change password</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="landing.html">Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="pc-app-shell">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="pc-sidebar" aria-label="Citizen navigation">
+      <nav class="pc-sidebar-nav">
+        <div class="pc-sidebar-label">Citizen</div>
+        <a class="pc-sidebar-link" href="citizen-dashboard.html">
+          <span class="pc-sidebar-glyph">▦</span> Dashboard</a>
+        <a class="pc-sidebar-link" href="citizen-submit-complaint.html">
+          <span class="pc-sidebar-glyph">✚</span> Submit Complaint</a>
+        <a class="pc-sidebar-link" href="citizen-my-complaints.html">
+          <span class="pc-sidebar-glyph">☰</span> My Complaints</a>
+        <a class="pc-sidebar-link" href="citizen-notifications.html">
+          <span class="pc-sidebar-glyph">🔔</span> Notifications</a>
+        <div class="pc-sidebar-label">Account</div>
+        <a class="pc-sidebar-link" href="citizen-profile.html">
+          <span class="pc-sidebar-glyph">👤</span> Profile</a>
+        <a class="pc-sidebar-link" href="citizen-settings.html">
+          <span class="pc-sidebar-glyph">⚙</span> Settings</a>
+      </nav>
+      <div class="pc-sidebar-footer">Citizen Portal · live data</div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="pc-app-main" id="main-content">
+
+      <nav aria-label="Breadcrumb" class="mb-3">
+        <ol class="breadcrumb mb-0" style="font-size:.85rem">
+          <li class="breadcrumb-item"><a href="citizen-dashboard.html">Dashboard</a></li>
+          <li class="breadcrumb-item"><a href="citizen-my-complaints.html">My Complaints</a></li>
+          <li class="breadcrumb-item active" aria-current="page" id="crumb-id">Complaint</li>
+        </ol>
+      </nav>
+
+      <header class="pc-page-header">
+        <div class="pc-detail-head">
+          <h1 class="me-2" id="detail-title">Complaint</h1>
+          <span id="detail-status-badge"></span>
+          <span id="detail-priority-badge"></span>
+        </div>
+        <p class="pc-id" id="detail-id"></p>
+      </header>
+
+      <!-- State banner (review / rejected / resolved variants) -->
+      <div id="state-banner" class="pc-state-banner"></div>
+
+      <div class="row g-4">
+        <div class="col-12 col-lg-8">
+
+          <!-- ===================== OVERVIEW ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="overview-title">
+            <div class="pc-card-header"><span id="overview-title">Complaint Overview</span></div>
+            <div class="pc-card-body">
+              <div class="pc-detail-grid" id="detail-grid"></div>
+              <hr class="pc-divider">
+              <h6 style="font-size:.78rem" class="pc-meta text-uppercase mb-1">Description</h6>
+              <p class="mb-0" id="detail-description" style="font-size:.925rem"></p>
+              <hr class="pc-divider" id="photo-divider">
+              <h6 style="font-size:.78rem" class="pc-meta text-uppercase mb-2" id="photo-heading">Uploaded Image</h6>
+              <div id="photo-slot" class="d-flex flex-wrap gap-3"></div>
+            </div>
+          </section>
+
+          <!-- ===================== STAGE TRACKER ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="tracker-title">
+            <div class="pc-card-header"><span id="tracker-title">Complaint Progress</span>
+              <span class="pc-badge pc-badge-neutral" id="tracker-stage-note"></span>
+            </div>
+            <div class="pc-card-body">
+              <ol class="pc-stagetracker" id="stage-tracker"></ol>
+              <p class="pc-meta mt-3 mb-0" id="tracker-explainer"></p>
+            </div>
+          </section>
+
+          <!-- ===================== AI-ASSISTED ANALYSIS ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="ai-title" id="analysis-card">
+            <div class="pc-card-header">
+              <span id="ai-title">Analysis</span>
+              <span class="pc-ai-tag">🤖 AI-Assisted Analysis</span>
+            </div>
+            <div class="pc-card-body">
+              <div class="pc-detail-grid" id="analysis-grid"></div>
+              <div class="pc-alert pc-alert-info mb-0 mt-3" role="status">
+                <div><strong>AI-assisted, not final.</strong> Staff review every AI result. The assigned department may change after human verification.</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ===================== ACTIVITY LOG + DEPARTMENT REMARKS ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="activity-title">
+            <div class="pc-card-header"><span id="activity-title">Activity &amp; Department Remarks</span></div>
+            <div class="pc-card-body">
+              <ol class="pc-timeline" id="detail-timeline"></ol>
+            </div>
+          </section>
+
+          <!-- ===================== RESOLUTION DETAILS ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="resolution-title" id="resolution-card" hidden>
+            <div class="pc-card-header">
+              <span id="resolution-title">Resolution Details</span>
+              <span class="pc-badge pc-status-resolved">Resolved</span>
+            </div>
+            <div class="pc-card-body" id="resolution-body"></div>
+          </section>
+
+          <!-- ===================== NOTIFICATION HISTORY ===================== -->
+          <section class="pc-card" aria-labelledby="notifhist-title">
+            <div class="pc-card-header"><span id="notifhist-title">Notification History</span></div>
+            <div class="pc-card-body" id="notification-history"></div>
+          </section>
+
+          <!-- ===================== COMMENTS ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="comments-title">
+            <div class="pc-card-header"><span id="comments-title">Comments</span></div>
+            <div class="pc-card-body">
+              <div id="comments-list" class="d-flex flex-column gap-3 mb-3">
+                <p class="pc-meta mb-0">Loading…</p>
+              </div>
+              <div class="pc-field">
+                <label class="form-label" for="comment-input">Add a comment</label>
+                <textarea class="form-control" id="comment-input" rows="3" maxlength="2000"
+                          placeholder="Share details, add information, or respond to the department…"></textarea>
+                <div class="pc-error" id="comment-error" hidden></div>
+              </div>
+              <button class="pc-btn pc-btn-secondary mt-2" type="button" id="add-comment">Post comment</button>
+            </div>
+            <div class="pc-card-body pt-0">
+              <p class="pc-meta mb-0" id="comment-hint">Comments are stored with this complaint and visible on every visit.</p>
+            </div>
+          </section>
+
+          <!-- ===================== SIMILAR COMPLAINTS ===================== -->
+          <section class="pc-card" aria-labelledby="related-title">
+            <div class="pc-card-header"><span id="related-title">Similar Complaints Detected</span></div>
+            <div class="pc-card-body" id="related-complaints">
+              <p class="pc-meta mb-0">Loading…</p>
+            </div>
+          </section>
+
+        </div>
+        <div class="col-12 col-lg-4">
+
+          <!-- ===================== PRIORITY CARD ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="priority-title">
+            <div class="pc-card-header"><span id="priority-title">Priority</span></div>
+            <div class="pc-card-body" id="priority-card-body"></div>
+          </section>
+
+          <!-- ===================== ACTIONS ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="actions-title">
+            <div class="pc-card-header"><span id="actions-title">Actions</span></div>
+            <div class="pc-card-body d-grid gap-2">
+              <button class="pc-btn pc-btn-ghost" type="button" id="print-detail">Print this page</button>
+            </div>
+          </section>
+
+          <!-- Help text that only pointed back to the landing page was removed
+               with the dashboard's "Need Help?" card: portal screens keep the
+               citizen inside the portal (the landing page still carries both
+               sections). -->
+
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth-api.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script>
+    /* Complaint Details & Tracking from the authenticated complaints API. */
+    (function () {
+      "use strict";
+
+      var DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+      var ISO_TS = /^\d{4}-\d{2}-\d{2}T/;
+      function fmtDate(value) {
+        if (DATE_ONLY.test(value)) { return pc.formatDate(value); }
+        if (ISO_TS.test(value)) { return pc.formatDate(value); }
+        return value;
+      }
+
+      /* ---------------- The 7 tracking stages ---------------- */
+      var STAGES = ["Submitted", "AI Analyzed", "Assigned", "Under Review",
+                    "In Progress", "Resolved", "Closed"];
+
+      /* Stage index derived from the complaint status */
+      function stageIndexFor(status) {
+        return {
+          submitted: 0, analyzed: 1, assigned: 2, under_review: 3,
+          in_progress: 4, resolved: 5, closed: 6,
+          /* Accepted but not yet analysed, or waiting for staff review: the
+             track stays at "Submitted" instead of showing a later stage. */
+          pending_analysis: 0, review_required: 0, open: 0
+        }[status];
+      }
+
+      /* ---------------- Per-complaint tracking details (sample) ----------------
+         state: normal | review | rejected | resolved
+         stageDates: date string per stage index ("" = not reached)
+         skipped: stage indexes passed over (e.g. Under Review)
+         remarks: department remarks shown in the activity log
+         resolution: resolution details block (resolved/closed only)
+         notifications: notification history entries
+         uploadedImage: whether the citizen attached a photo                  */
+      /* pc:data-begin
+         Sample complaint seed. Descriptions, remarks, resolution notes and
+         notification bodies here are COMPLAINT DATA (spec §5): they mirror what
+         the API returns for a real complaint and must stay exactly as stored,
+         never translated. The scanner skips everything between these markers. */
+      var DETAIL_DATA = {
+        "CMP-0001": {
+          state: "normal", skipped: [],
+          stageDates: ["18 Sep 2026", "", "", "", "", "", ""],
+          aiConf: { cat: 91, pri: 84 },
+          remarks: [],
+          resolution: null,
+          notifications: [
+            { type: "received", title: "Complaint received", body: "CMP-0001 was received and queued for AI analysis.", time: "18 Sep 2026, 09:12", unread: true },
+            { type: "info", title: "What happens next", body: "The AI will classify your complaint and estimate its priority.", time: "18 Sep 2026, 09:12", unread: false }
+          ],
+          uploadedImage: true
+        },
+        "CMP-0002": {
+          state: "normal", skipped: [],
+          stageDates: ["19 Sep 2026", "20 Sep 2026", "", "", "", "", ""],
+          aiConf: { cat: 93, pri: 87 },
+          remarks: [],
+          resolution: null,
+          notifications: [
+            { type: "received", title: "Complaint received", body: "CMP-0002 was received and queued for AI analysis.", time: "19 Sep 2026, 18:40", unread: false },
+            { type: "ai", title: "AI analysis completed", body: "Category Street Lighting, priority High. Routing to the responsible department.", time: "20 Sep 2026, 08:05", unread: true }
+          ],
+          uploadedImage: false
+        },
+        "CMP-0003": {
+          state: "normal", skipped: [],
+          stageDates: ["19 Sep 2026", "19 Sep 2026", "21 Sep 2026", "", "", "", ""],
+          aiConf: { cat: 94, pri: 89 },
+          remarks: [
+            { by: "Water Department · Officer R. Menon", date: "21 Sep 2026, 10:20",
+              text: "Field team scheduled for verification on 23 Sep. Residents of Blocks A–C are asked to stop using tap water until then." }
+          ],
+          resolution: null,
+          notifications: [
+            { type: "received", title: "Complaint received", body: "CMP-0003 was received and queued for AI analysis.", time: "19 Sep 2026, 07:55", unread: false },
+            { type: "ai", title: "AI analysis completed", body: "Category Water Supply, priority Critical.", time: "19 Sep 2026, 07:58", unread: false },
+            { type: "assigned", title: "Assigned to Water Department", body: "Your complaint was assigned to the Water Department.", time: "21 Sep 2026, 10:15", unread: true }
+          ],
+          uploadedImage: true
+        },
+        "CMP-0004": {
+          state: "normal", skipped: [3],
+          stageDates: ["15 Sep 2026", "15 Sep 2026", "16 Sep 2026", "", "22 Sep 2026", "", ""],
+          aiConf: { cat: 90, pri: 76 },
+          remarks: [
+            { by: "Waste Department · Route Supervisor", date: "16 Sep 2026, 09:05",
+              text: "Complaint added to Thursday's collection route; overflow bins will be swapped." },
+            { by: "Waste Department · Route Supervisor", date: "22 Sep 2026, 14:35",
+              text: "Additional pickup arranged. Work is in progress; confirmation will follow." }
+          ],
+          resolution: null,
+          notifications: [
+            { type: "received", title: "Complaint received", body: "CMP-0004 was received and queued for AI analysis.", time: "15 Sep 2026, 08:20", unread: false },
+            { type: "assigned", title: "Assigned to Waste Department", body: "Your complaint was assigned to the Waste Department.", time: "16 Sep 2026, 09:00", unread: false },
+            { type: "progress", title: "Work in progress", body: "The Waste Department started working on CMP-0004.", time: "22 Sep 2026, 14:30", unread: true }
+          ],
+          uploadedImage: false
+        },
+        "CMP-0005": {
+          state: "normal", skipped: [3],
+          stageDates: ["16 Sep 2026", "16 Sep 2026", "17 Sep 2026", "", "18 Sep 2026", "", ""],
+          aiConf: { cat: 92, pri: 88 },
+          remarks: [
+            { by: "Drainage Department · Crew Lead", date: "17 Sep 2026, 09:35",
+              text: "Desilting crew scheduled. This stretch has repeated flooding; we will check the upstream grate as well." },
+            { by: "Drainage Department · Crew Lead", date: "18 Sep 2026, 08:10",
+              text: "Work started. Expect temporary roadside water backup during desilting." }
+          ],
+          resolution: null,
+          notifications: [
+            { type: "received", title: "Complaint received", body: "CMP-0005 was linked to 3 related complaints about the same drain.", time: "16 Sep 2026, 11:05", unread: false },
+            { type: "assigned", title: "Assigned to Drainage Department", body: "Your complaint was assigned to the Drainage Department.", time: "17 Sep 2026, 09:30", unread: false },
+            { type: "progress", title: "Work in progress", body: "Desilting work has started near Market Street.", time: "18 Sep 2026, 08:00", unread: true }
+          ],
+          uploadedImage: false
+        },
+        "CMP-0006": {
+          state: "resolved", skipped: [3],
+          stageDates: ["14 Sep 2026", "14 Sep 2026", "14 Sep 2026", "", "14 Sep 2026", "15 Sep 2026", ""],
+          aiConf: { cat: 95, pri: 91 },
+          remarks: [
+            { by: "Parks Department · Emergency Crew", date: "14 Sep 2026, 07:35",
+              text: "Crew dispatched; lane closed to traffic while the tree is cut and removed." },
+            { by: "Parks Department · Emergency Crew", date: "15 Sep 2026, 13:15",
+              text: "Tree removed and lane reopened. Wood debris will be collected tomorrow morning." }
+          ],
+          resolution: {
+            text: "The fallen tree was cut into sections and removed from School Lane on 15 Sep 2026. The lane was reopened for pedestrians and school traffic at 1:10 pm. A follow-up collection will clear the remaining wood debris.",
+            date: "15 Sep 2026, 13:12",
+            by: "Parks Department",
+            image: true
+          },
+          notifications: [
+            { type: "received", title: "Complaint received", body: "CMP-0006 was received and queued for AI analysis.", time: "14 Sep 2026, 06:45", unread: false },
+            { type: "assigned", title: "Assigned to Parks Department", body: "Emergency crew dispatched to School Lane.", time: "14 Sep 2026, 07:30", unread: false },
+            { type: "resolved", title: "Complaint resolved", body: "The fallen tree was removed and School Lane was reopened.", time: "15 Sep 2026, 13:12", unread: false }
+          ],
+          uploadedImage: true
+        },
+        "CMP-0007": {
+          state: "resolved", skipped: [3],
+          stageDates: ["05 Sep 2026", "05 Sep 2026", "08 Sep 2026", "", "09 Sep 2026", "11 Sep 2026", "12 Sep 2026"],
+          aiConf: { cat: 89, pri: 72 },
+          remarks: [
+            { by: "Electrical Department · Technician", date: "09 Sep 2026, 10:00",
+              text: "Faulty ballast identified; replacement part ordered." },
+            { by: "Electrical Department · Technician", date: "11 Sep 2026, 16:25",
+              text: "Ballast replaced and light box tested for 24 hours — stable." }
+          ],
+          resolution: {
+            text: "The flickering advertisement light box at Bus Stop 12 was repaired on 11 Sep 2026 by replacing a faulty ballast. The repair was monitored for 24 hours and confirmed stable before closing the complaint.",
+            date: "12 Sep 2026, 10:00",
+            by: "Electrical Department",
+            image: false
+          },
+          notifications: [
+            { type: "received", title: "Complaint received", body: "CMP-0007 was received and queued for AI analysis.", time: "05 Sep 2026, 17:00", unread: false },
+            { type: "resolved", title: "Complaint resolved", body: "The flickering light box was repaired.", time: "11 Sep 2026, 16:20", unread: false },
+            { type: "closed", title: "Complaint closed", body: "No further issues were reported after the follow-up. Thank you for reporting.", time: "12 Sep 2026, 10:00", unread: false }
+          ],
+          uploadedImage: false
+        },
+        "CMP-0008": {
+          state: "rejected", skipped: [],
+          stageDates: ["20 Sep 2026", "20 Sep 2026", "", "", "", "", ""],
+          aiConf: { cat: 47, pri: null },
+          remarks: [
+            { by: "General Administration · Review Desk", date: "20 Sep 2026, 23:00",
+              text: "Complaint text matched a known refund-scam template and does not describe a municipal service request." }
+          ],
+          resolution: null,
+          notifications: [
+            { type: "received", title: "Complaint received", body: "CMP-0008 was received and queued for AI analysis.", time: "20 Sep 2026, 22:14", unread: false },
+            { type: "rejected", title: "Complaint rejected", body: "CMP-0008 was rejected after review. See the rejection reason on the complaint page.", time: "20 Sep 2026, 23:00", unread: true }
+          ],
+          uploadedImage: false
+        },
+        "CMP-0009": {
+          state: "review", skipped: [],
+          stageDates: ["22 Sep 2026", "", "", "", "", "", ""],
+          aiConf: { cat: 41, pri: null },
+          remarks: [
+            { by: "Portal System", date: "22 Sep 2026, 08:01",
+              text: "AI confidence below threshold — complaint queued for manual review instead of automatic routing." }
+          ],
+          resolution: null,
+          notifications: [
+            { type: "received", title: "Complaint received", body: "CMP-0009 was auto-linked to CMP-0005 by similarity detection.", time: "22 Sep 2026, 08:00", unread: false },
+            { type: "review", title: "Manual review required", body: "The AI could not classify CMP-0009 confidently. Staff will review it and update the status.", time: "22 Sep 2026, 08:01", unread: true }
+          ],
+          uploadedImage: false
+        }
+      };
+      /* pc:data-end */
+
+      function confBar(percent, warning) {
+        var bar = document.createElement("div");
+        bar.className = "pc-confbar";
+        bar.setAttribute("aria-hidden", "true");
+        bar.innerHTML = '<span style="width:' + percent + '%' +
+          (warning ? ';background:var(--pc-warning)' : '') + '"></span>';
+        return bar;
+      }
+
+      function confidenceItem(label, percent) {
+        var item = pc.detailItem(label, percent + "%");
+        item.querySelector(".pc-detail-value").appendChild(confBar(percent, percent < 60));
+        return item;
+      }
+
+      function photoTile(fileName, caption, resolution) {
+        var figure = document.createElement("figure");
+        figure.className = "pc-photo-tile mb-0" + (resolution ? " resolution" : "");
+        figure.innerHTML =
+          '<div class="pc-photo-frame" aria-hidden="true">📷</div>' +
+          '<figcaption class="pc-photo-caption">' + pc.escapeHtml(caption) + '</figcaption>';
+        return figure;
+      }
+
+      /* ---------------- Not found ---------------- */
+      function renderNotFound(id) {
+        document.getElementById("detail-title").textContent = "Complaint not found";
+        document.getElementById("detail-id").textContent =
+          id ? ('No accessible complaint with ID "' + id + '" was found.') :
+               "No complaint ID was given.";
+        document.getElementById("crumb-id").textContent = "Not found";
+        ["detail-grid", "analysis-grid", "detail-timeline", "stage-tracker", "notification-history"].forEach(function (elementId) {
+          document.getElementById(elementId).innerHTML =
+            '<p class="pc-meta mb-0">Try opening this page from My Complaints.</p>';
+        });
+        document.getElementById("detail-description").textContent = "";
+        document.getElementById("photo-slot").hidden = true;
+        document.getElementById("photo-divider").hidden = true;
+        document.getElementById("photo-heading").hidden = true;
+        document.getElementById("tracker-explainer").hidden = true;
+        document.getElementById("priority-card-body").innerHTML =
+          '<p class="pc-meta mb-0">No priority information.</p>';
+        document.getElementById("attachments-note") && (document.getElementById("attachments-note").hidden = true);
+        pc.toast("Complaint not found or you do not have access to it.", { type: "warning", title: "Not found" });
+      }
+
+      /* ---------------- Render ---------------- */
+      function render(c) {
+        /* This renderer is called again when the catalogs arrive and on every
+           language change, so it must be idempotent: the blocks below append
+           their items, and the containers they own are emptied first.
+           (The stage tracker, activity log and notification history already
+           cleared themselves.) */
+        ["detail-grid", "analysis-grid", "priority-card-body", "stage-tracker",
+         "detail-timeline", "notification-history", "detail-status-badge",
+         "detail-priority-badge"].forEach(function (containerId) {
+          var container = document.getElementById(containerId);
+          if (container) { container.innerHTML = ""; }
+        });
+        /* The AI summary paragraph is inserted after the untouchable grid, so
+           it is not covered by the loop above; drop the previous copy. */
+        var oldSummary = document.getElementById("analysis-summary");
+        if (oldSummary) { oldSummary.remove(); }
+
+        var extra = c.isLive ? {
+          state: c.status === "review_required" ? "review" :
+                 (c.status === "rejected" ? "rejected" :
+                 (["resolved", "closed"].indexOf(c.status) >= 0 ? "resolved" : "normal")),
+          skipped: [], stageDates: [], aiConf: { cat: null, pri: null },
+          remarks: c.remarks || [], resolution: c.resolution || null,
+          notifications: [], uploadedImage: false
+        } : (DETAIL_DATA[c.id] || {
+          state: "normal", skipped: [], stageDates: [], aiConf: { cat: 80, pri: 70 },
+          remarks: [], resolution: null, notifications: [], uploadedImage: false
+        });
+
+        document.title = c.id + " — " + c.title +
+          " — " + pc.t("site.name", null, "Public Complaint Portal");
+        document.getElementById("detail-title").textContent = pc.systemText(c.title);
+        document.getElementById("detail-id").textContent = c.id;
+        document.getElementById("crumb-id").textContent = c.id;
+
+        var statusBadge = pc.badge(c.status);
+        var priorityBadge = c.priority ? pc.badge(c.priority, { priority: true }) : null;
+        document.getElementById("detail-status-badge").appendChild(statusBadge);
+        if (priorityBadge) { document.getElementById("detail-priority-badge").appendChild(priorityBadge); }
+
+        /* ---------- State banner ---------- */
+        var banner = document.getElementById("state-banner");
+        function stateAlert(type, title, body) {
+          banner.innerHTML =
+            '<div class="pc-alert pc-alert-' + type + '" role="status">' +
+              '<div><strong>' + pc.escapeHtml(title) + '</strong>' + pc.escapeHtml(body) + '</div></div>';
+        }
+        if (extra.state === "review") {
+          stateAlert("warning", "Review required. ",
+            "The AI could not classify this complaint confidently, so it is waiting for staff review instead of automatic routing. No action is needed from you right now.");
+        } else if (extra.state === "rejected") {
+          stateAlert("danger", "Complaint rejected. ",
+            "This complaint was not accepted as a municipal service request. If you believe this is a mistake, you can submit it again with more detail.");
+        } else if (extra.state === "resolved") {
+          stateAlert("success", c.status === "closed" ? "Complaint resolved and closed. " : "Complaint resolved. ",
+            "The responsible department marked this complaint as resolved. See the resolution details below.");
+        } else {
+          stateAlert("info", "In processing. ",
+            "Your complaint is moving through the standard workflow. You will be notified at every stage.");
+        }
+
+        /* ---------- Shared issue (duplicate grouping) ---------- */
+        /* Citizens who reported the SAME issue see one authoritative status. Only
+           the safe aggregate is shown: how many reports there are, never who the
+           other reporters are or what they wrote. */
+        if (c.isLive && c.reportCount > 1) {
+          var shared = document.createElement("div");
+          shared.className = "pc-alert pc-alert-info mt-3";
+          shared.setAttribute("role", "status");
+          shared.innerHTML =
+            '<div><strong>' + pc.escapeHtml(pc.t("issues.citizensReported",
+              { count: c.reportCount }, c.reportCount + " citizens reported this issue.")) +
+            '</strong>' + pc.escapeHtml(c.issueGroupId
+              ? pc.t("issues.sharedIssueRef", { id: c.issueGroupId }, "Shared issue " + c.issueGroupId + ".") : "") +
+            pc.escapeHtml(pc.t("issues.groupedNote", null,
+              "Your report is grouped with theirs, so you all follow the same status.") + " " +
+              pc.t("issues.anonymityNote", null,
+                "Other reporters' identities and details are never shown.")) + '</div>';
+          banner.appendChild(shared);
+        }
+
+        /* ---------- Overview ---------- */
+        var grid = document.getElementById("detail-grid");
+        grid.appendChild(pc.detailItem("Complaint ID", c.id));
+        grid.appendChild(pc.detailItem("Category", c.category));
+        grid.appendChild(pc.detailItem("Assigned Department",
+          extra.state === "review" ? "Pending review" : c.department));
+        if (c.isLive) {
+          grid.appendChild(pc.detailItem("Handled By", c.assignedOfficerName || "Not assigned yet"));
+        }
+        if (c.isLive && c.reportCount > 1) {
+          grid.appendChild(pc.detailItem("Citizen Reports",
+            pc.t("issues.reportsOfSameIssue", { count: c.reportCount },
+              c.reportCount + " reports of this same issue") +
+            (c.issueGroupId ? " (" + c.issueGroupId + ")" : "")));
+        }
+        grid.appendChild(pc.detailItem("Location", c.location));
+        grid.appendChild(pc.detailItem("Submitted", fmtDate(c.submittedOn)));
+        grid.appendChild(pc.detailItem("Last Updated", fmtDate(c.updatedOn)));
+        document.getElementById("detail-description").textContent = c.description;
+
+        /* Uploaded image */
+        var photoSlot = document.getElementById("photo-slot");
+        photoSlot.innerHTML = "";
+        if (extra.uploadedImage) {
+          photoSlot.appendChild(photoTile("photo_" + c.id.toLowerCase() + ".jpg",
+            "photo_" + c.id.toLowerCase() + ".jpg · uploaded by you · " + fmtDate(c.submittedOn), false));
+        } else {
+          document.getElementById("photo-heading").textContent = "Uploaded Image";
+          photoSlot.innerHTML = '<p class="pc-meta mb-0">No image was uploaded with this complaint.</p>';
+        }
+
+        /* ---------- Stage tracker ---------- */
+        var tracker = document.getElementById("stage-tracker");
+        tracker.innerHTML = "";
+        var index = stageIndexFor(c.status);
+        var liCount = STAGES.length;
+        var currentSet = false;
+
+        STAGES.forEach(function (name, i) {
+          var li = document.createElement("li");
+          var dot = document.createElement("span");
+          dot.className = "pc-stage-dot";
+          var nameEl = document.createElement("span");
+          nameEl.className = "pc-stage-name";
+          nameEl.textContent = name;
+          var dateEl = document.createElement("span");
+          dateEl.className = "pc-stage-date";
+
+          if (extra.stageDates[i]) { dateEl.textContent = extra.stageDates[i]; }
+
+          if (extra.state === "rejected") {
+            /* rejected: stages up to AI Analyzed are done, the rest is terminated */
+            if (i <= 1) {
+              li.className = "done";
+              dot.textContent = "✓";
+            } else {
+              li.className = "terminated";
+              dot.textContent = String(i + 1);
+            }
+          } else if (extra.skipped.indexOf(i) >= 0) {
+            li.className = "skipped";
+            dot.textContent = "–";
+            nameEl.title = "Skipped for this complaint";
+          } else if (i < index) {
+            li.className = "done";
+            dot.textContent = "✓";
+          } else if (i === index) {
+            li.className = "current";
+            dot.textContent = String(i + 1);
+            var tag = document.createElement("span");
+            tag.className = "pc-stage-current-tag";
+            tag.textContent = "Current stage";
+            nameEl.appendChild(document.createElement("br"));
+            nameEl.appendChild(tag);
+            currentSet = true;
+          } else {
+            dot.textContent = String(i + 1);
+          }
+
+          li.appendChild(dot);
+          li.appendChild(nameEl);
+          li.appendChild(dateEl);
+          tracker.appendChild(li);
+
+          /* rejected terminator node right after AI Analyzed */
+          if (extra.state === "rejected" && i === 1) {
+            var rej = document.createElement("li");
+            rej.className = "rejected-stage";
+            var rejDot = document.createElement("span");
+            rejDot.className = "pc-stage-dot";
+            rejDot.textContent = "✕";
+            var rejName = document.createElement("span");
+            rejName.className = "pc-stage-name";
+            rejName.textContent = "Rejected";
+            var rejDate = document.createElement("span");
+            rejDate.className = "pc-stage-date";
+            rejDate.textContent = extra.stageDates[1] || "";
+            rej.appendChild(rejDot); rej.appendChild(rejName); rej.appendChild(rejDate);
+            tracker.appendChild(rej);
+          }
+        });
+
+        var note = document.getElementById("tracker-stage-note");
+        var explainer = document.getElementById("tracker-explainer");
+        if (extra.state === "rejected") {
+          note.textContent = "Stopped at review";
+          explainer.textContent = "This complaint was rejected after analysis and will not move further. You can submit a new complaint with more detail at any time.";
+        } else if (extra.state === "review") {
+          note.textContent = "Waiting for staff review";
+          explainer.textContent = "The complaint is paused at the analysis stage until a staff member verifies the AI result. Tracking resumes automatically afterwards.";
+        } else {
+          /* "AI Analyzed (stage 2 of 7)": both the stage name and the frame
+             come from the catalog, so the counters stay the real stage
+             position and total in every language. */
+          var stageLabel = c.status === "closed" ? pc.i18n.txt(STAGES[index])
+            : pc.t("forms.stageOf",
+                { stage: pc.i18n.txt(STAGES[index]), index: index + 1, total: liCount },
+                STAGES[index] + " (stage " + (index + 1) + " of " + liCount + ")");
+          note.textContent = stageLabel;
+          explainer.textContent = "Stages with a checkmark are completed. The highlighted stage is where your complaint is right now.";
+        }
+
+        /* ---------- AI-assisted analysis ---------- */
+        var aiGrid = document.getElementById("analysis-grid");
+        var analysis = c.isLive ? {
+          severity: c.severity, urgency: c.urgency, safety: c.safetyRisk,
+          affected: c.affectedPeople, summary: c.summary
+        } : ({
+          /* pc:data-begin  sample AI analysis (complaint data) */
+          "CMP-0001": { severity: 8, urgency: "HIGH", safety: "MEDIUM", affected: 50, summary: "Deep pothole with near-miss accidents reported on a main access road." },
+          "CMP-0002": { severity: 7, urgency: "HIGH", safety: "HIGH", affected: 120, summary: "Three consecutive street lights out on a stretch used after dark." },
+          "CMP-0003": { severity: 9, urgency: "HIGH", safety: "HIGH", affected: 300, summary: "Discolored tap water with reported illness; contamination suspected." },
+          "CMP-0004": { severity: 6, urgency: "MEDIUM", safety: "MEDIUM", affected: 80, summary: "Overflowing community bins attracting pests after five missed collections." },
+          "CMP-0005": { severity: 8, urgency: "HIGH", safety: "MEDIUM", affected: 150, summary: "Recurring street flooding from a clogged drain; fourth report this month." },
+          "CMP-0006": { severity: 9, urgency: "HIGH", safety: "HIGH", affected: 200, summary: "Fallen tree completely blocking the lane to a primary school." },
+          "CMP-0007": { severity: 3, urgency: "LOW", safety: "LOW", affected: 10, summary: "Flickering light box at a bus stop; minor nuisance." },
+          "CMP-0008": { severity: 2, urgency: "LOW", safety: "LOW", affected: 1, summary: "Matched a known refund-scam template; not a municipal service request." },
+          "CMP-0009": { severity: 6, urgency: "MEDIUM", safety: "MEDIUM", affected: 60, summary: "Drain overflow reported again after light rain; linked to CMP-0005." }
+          /* pc:data-end */
+        }[c.id] || { severity: 5, urgency: "MEDIUM", safety: "MEDIUM", affected: 20, summary: "Sample analysis for demonstration." });
+
+        aiGrid.appendChild(pc.detailItem("Identified Category", extra.state === "review" ? "Other (uncertain)" : c.category));
+        aiGrid.appendChild(pc.detailItem("Severity", analysis.severity == null ? "Pending" : String(analysis.severity) + " / 10"));
+        aiGrid.appendChild(pc.detailItem("Urgency", pc.labelize(String(analysis.urgency || "pending").toLowerCase())));
+        aiGrid.appendChild(pc.detailItem("Safety Risk", pc.labelize(String(analysis.safety || "pending").toLowerCase())));
+        aiGrid.appendChild(pc.detailItem("Est. Affected People", analysis.affected == null ? "Pending" : String(analysis.affected)));
+        if (!c.isLive) aiGrid.appendChild(confidenceItem("AI Category Confidence", extra.aiConf.cat));
+        if (!c.isLive) {
+          if (extra.aiConf.pri !== null && extra.aiConf.pri !== undefined) {
+            aiGrid.appendChild(confidenceItem("AI Priority Confidence", extra.aiConf.pri));
+          } else {
+            aiGrid.appendChild(pc.detailItem("AI Priority Confidence", "Not set — pending review"));
+          }
+        }
+        var summary = document.createElement("p");
+        summary.className = "pc-meta mb-0 mt-2";
+        summary.id = "analysis-summary";
+        summary.textContent = analysis.summary ? "AI summary: " + analysis.summary : "AI summary is not available yet.";
+        aiGrid.after(summary);
+
+        /* ---------- Priority card ---------- */
+        var priorityBody = document.getElementById("priority-card-body");
+        if (c.priority) {
+          var scoreMap = { critical: 90, high: 72, medium: 55, low: 30 };
+          var score = c.priorityScore != null ? c.priorityScore : (scoreMap[c.priority] || 50);
+          var label = document.createElement("div");
+          label.appendChild(pc.badge(c.priority, { priority: true }));
+          priorityBody.appendChild(label);
+          var scoreLine = document.createElement("div");
+          scoreLine.className = "pc-meta mt-2";
+          scoreLine.innerHTML = "Priority score: <strong>" + score + " / 100</strong>";
+          priorityBody.appendChild(scoreLine);
+          priorityBody.appendChild(confBar(score));
+          if (c.recurrence) {
+            var rec = document.createElement("div");
+            rec.className = "pc-meta mt-2";
+            var relatedCount = c.isLive ? c.relatedCount : c.relatedComplaints.length;
+            rec.textContent = pc.t("forms.recurrenceNote", { count: relatedCount },
+              "Recurrence detected: " + relatedCount + " related complaints raised the score.");
+            priorityBody.appendChild(rec);
+          }
+          var expl = document.createElement("p");
+          expl.className = "pc-meta mb-0 mt-2";
+          expl.textContent = "Score reflects severity, safety risk, urgency, affected people and repeated reports.";
+          priorityBody.appendChild(expl);
+        } else {
+          priorityBody.innerHTML = '<p class="pc-meta mb-2">No priority yet — the complaint has not completed analysis or needs staff review.</p>';
+          priorityBody.appendChild(pc.badge("review_required"));
+        }
+
+        /* ---------- Activity log + department remarks ---------- */
+        var timeline = document.getElementById("detail-timeline");
+        timeline.innerHTML = "";
+        var events = (c.timeline || []).slice();
+        /* insert remark-only events that have no source timeline entry */
+        extra.remarks.forEach(function (remark) {
+          events.push({ title: "Department remark", date: remark.date, state: "done",
+                        body: "", remark: remark });
+        });
+        events.forEach(function (step) {
+          var li = document.createElement("li");
+          li.className = step.state;
+          var html =
+            '<div class="pc-timeline-marker"></div>' +
+            '<div class="pc-timeline-body">' +
+              '<div class="pc-timeline-title">' + pc.escapeHtml(step.title) + '</div>' +
+              (step.date ? '<div class="pc-timeline-date">' + pc.escapeHtml(step.date) + '</div>' : "") +
+              (step.body ? '<div>' + pc.escapeHtml(step.body) + '</div>' : "");
+          if (step.remark) {
+            html += '<div class="pc-remark"><span class="pc-remark-by">' +
+                    pc.escapeHtml(pc.localizeAttribution(step.remark.by)) + '</span>' +
+                    pc.escapeHtml(step.remark.text) + '</div>';
+          }
+          html += '</div>';
+          li.innerHTML = html;
+          timeline.appendChild(li);
+        });
+
+        /* ---------- Resolution details ---------- */
+        var resolutionCard = document.getElementById("resolution-card");
+        var resolutionBody = document.getElementById("resolution-body");
+        if (extra.resolution) {
+          resolutionCard.hidden = false;
+          resolutionBody.innerHTML =
+            '<p style="font-size:.925rem" class="mb-3">' + pc.escapeHtml(extra.resolution.text) + '</p>' +
+            '<div class="pc-detail-grid mb-3">' +
+              '<div class="pc-detail-item"><div class="pc-detail-key">Resolved on</div>' +
+                '<div class="pc-detail-value">' + pc.escapeHtml(pc.displayDate(extra.resolution.date)) + '</div></div>' +
+              '<div class="pc-detail-item"><div class="pc-detail-key">Resolved by</div>' +
+                '<div class="pc-detail-value">' + pc.escapeHtml(extra.resolution.by) + '</div></div>' +
+            '</div>' +
+            '<h6 style="font-size:.78rem" class="pc-meta text-uppercase mb-2">Resolution Image</h6>';
+          if (extra.resolution.image) {
+            resolutionBody.appendChild(photoTile("resolution_" + c.id.toLowerCase() + ".jpg",
+              "resolution_" + c.id.toLowerCase() + ".jpg · attached by the " + extra.resolution.by, true));
+          } else {
+            var none = document.createElement("p");
+            none.className = "pc-meta mb-0";
+            none.textContent = "No resolution image was attached for this complaint.";
+            resolutionBody.appendChild(none);
+          }
+        } else {
+          resolutionCard.hidden = true;
+        }
+
+        /* ---------- Notification history ---------- */
+        var notifHost = document.getElementById("notification-history");
+        notifHost.innerHTML = "";
+        extra.notifications.forEach(function (n) {
+          var icons = { received: "📥", ai: "🤖", assigned: "🏢", progress: "🔧",
+                        resolved: "✅", closed: "🔒", rejected: "🚫", review: "👁", info: "ℹ" };
+          var item = document.createElement("div");
+          item.className = "pc-notif-item" + (n.unread ? " unread" : "");
+          item.innerHTML =
+            '<span class="pc-notif-icon" aria-hidden="true">' + (icons[n.type] || "🔔") + '</span>' +
+            '<div class="flex-grow-1">' +
+              '<div class="d-flex justify-content-between gap-2 flex-wrap">' +
+                '<span class="pc-notif-title">' + pc.escapeHtml(n.title) +
+                  (n.unread ? ' <span class="pc-badge pc-badge-neutral">New</span>' : '') + '</span>' +
+                '<span class="pc-meta">' + pc.escapeHtml(n.time) + '</span>' +
+              '</div>' +
+              '<div class="pc-notif-body">' + pc.escapeHtml(n.body) + '</div>' +
+            '</div>';
+          notifHost.appendChild(item);
+        });
+        if (!extra.notifications.length) {
+          notifHost.innerHTML = '<p class="pc-meta mb-0">No notifications recorded yet.</p>';
+        }
+      }
+
+      /* ---------------- Boot ---------------- */
+      var params = new URLSearchParams(window.location.search);
+      var id = params.get("id");
+
+      /* One re-render entry point. Labels that carry complaint data inside a
+         sentence — the stage badge ("AI Analyzed (stage 2 of 7)"), the
+         recurrence note, the priority explainer — are built here, so the DOM
+         pass cannot resolve them once the data is glued on. Re-rendering also
+         removes the race with catalog loading: the first paint of this block
+         may happen before locales/*.json arrive, but the renderer runs again
+         as soon as they do. */
+      var lastModel = null, notFoundArg = null, notFoundPending = false;
+      function rerenderNow() {
+        if (lastModel) { render(lastModel); }
+        else if (notFoundPending) { renderNotFound(notFoundArg); }
+      }
+      pc.i18n.onLangChange(rerenderNow);
+
+      if (!id) {
+        notFoundPending = true;
+        renderNotFound(null);
+      } else {
+        pcApi.complaint(id).then(function (dto) {
+          if (!dto) { notFoundPending = true; notFoundArg = id; renderNotFound(id); return; }
+          lastModel = {
+            isLive: true,
+            id: dto.id,
+            title: String(dto.description || "").slice(0, 110),
+            description: dto.description,
+            summary: dto.summary || null,
+            location: dto.location,
+            category: dto.category || "Not analyzed",
+            department: dto.department || "Pending",
+            /* The shared issue status is authoritative: one officer update moves
+               every citizen tracking this issue, so it wins over the report's own
+               queue state. */
+            status: String((dto.issueStatus || dto.status) || "").toLowerCase(),
+            reportCount: (dto.reportCount && dto.reportCount > 0) ? dto.reportCount : 1,
+            issueGroupId: dto.issueGroupId || null,
+            priority: dto.priorityLevel ? dto.priorityLevel.toLowerCase() : null,
+            priorityScore: dto.priorityScore,
+            recurrence: Number(dto.relatedCount || 0) > 0,
+            relatedCount: dto.relatedCount || 0,
+            severity: dto.severity,
+            urgency: dto.urgency,
+            safetyRisk: dto.safetyRisk,
+            affectedPeople: dto.affectedPeople,
+            submittedOn: dto.createdAt,
+            updatedOn: dto.updatedAt || dto.createdAt,
+            assignedOfficerName: dto.assignedOfficerName || null,
+            assignedAt: dto.assignedAt || null,
+            remarks: dto.remarks || [],
+            resolution: dto.resolution || null,
+            timeline: [],
+            relatedComplaints: []
+          };
+          render(lastModel);
+        }).catch(function (error) {
+          notFoundPending = true;
+          notFoundArg = id;
+          renderNotFound(id);
+          pc.toast(error.message, { type: "danger", title: pc.t("ui.unable_to_load_complaint", null, "Unable to load this complaint") });
+        });
+      }
+
+      /* ---------------- Comments (persisted via the REST API) ----------------
+         Loaded from complaint_comments through GET /comments; posting uses
+         POST /comments and renders the stored row the backend returns. */
+      var commentsLoaded = false;
+      function renderComments(list) {
+        var host = document.getElementById("comments-list");
+        if (!host) { return; }
+        host.innerHTML = "";
+        if (!list.length) {
+          host.innerHTML = '<p class="pc-meta mb-0">No comments yet. Be the first to add one.</p>';
+          return;
+        }
+        list.forEach(function (c) {
+          var item = document.createElement("div");
+          item.className = "pc-notif-row";
+          var who = document.createElement("strong");
+          who.style.fontSize = ".9rem";
+          who.textContent = (c.authorName || "Citizen");
+          var when = document.createElement("span");
+          when.className = "pc-meta";
+          when.style.marginLeft = ".5rem";
+          when.textContent = c.createdAt ? String(c.createdAt).replace("T", " ").slice(0, 16) : "";
+          var bodyEl = document.createElement("div");
+          bodyEl.className = "pc-notif-body";
+          bodyEl.textContent = c.body;
+          item.appendChild(who); item.appendChild(when); item.appendChild(bodyEl);
+          host.appendChild(item);
+        });
+      }
+      function loadComments() {
+        return pcApi.comments(id).then(function (list) {
+          commentsLoaded = true;
+          renderComments(list);
+        }).catch(function (error) {
+          document.getElementById("comments-list").innerHTML =
+            '<p class="pc-meta mb-0">Comments could not be loaded.</p>';
+          pc.toast(error.message, { type: "danger", title: "Unable to load comments" });
+        });
+      }
+      function postComment() {
+        var input = document.getElementById("comment-input");
+        var errEl = document.getElementById("comment-error");
+        var text = input.value.trim();
+        errEl.hidden = true;
+        if (!text) {
+          errEl.textContent = "Please write a comment before posting.";
+          errEl.hidden = false;
+          input.focus();
+          return;
+        }
+        var btn = document.getElementById("add-comment");
+        btn.disabled = true;
+        pcApi.addComment(id, text).then(function (saved) {
+          input.value = "";
+          return loadComments();
+        }).then(function () {
+          pc.toast("Comment added.", { type: "success", title: "Saved" });
+        }).catch(function (error) {
+          errEl.textContent = error.message || "Could not post the comment.";
+          errEl.hidden = false;
+          pc.toast(error.message || "Could not post the comment.", { type: "danger", title: "Comment failed" });
+        }).finally(function () { btn.disabled = false; });
+      }
+      document.getElementById("add-comment").addEventListener("click", postComment);
+      document.getElementById("comment-input").addEventListener("keydown", function (event) {
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") { postComment(); }
+      });
+      document.getElementById("print-detail").addEventListener("click", function () { window.print(); });
+      if (id) { loadComments(); }
+
+      /* Similar complaints (from the AI similarity engine via the API) */
+      pcApi.similar(id).then(function (list) {
+        var host = document.getElementById("related-complaints");
+        if (!host) { return; }
+        host.innerHTML = "";
+        if (!list.length) {
+          host.innerHTML = '<p class="pc-meta mb-0">No potentially related complaints from other citizens right now.</p>';
+          return;
+        }
+        list.forEach(function (s) {
+          var div = document.createElement("div");
+          div.className = "pc-mini-row d-flex align-items-center gap-3 p-2 flex-wrap";
+          div.innerHTML =
+            '<span class="pc-id">' + pc.escapeHtml(s.id) + '</span>' +
+            '<span class="flex-grow-1" style="min-width:10rem">' + pc.escapeHtml(s.description.slice(0, 80)) + '</span>' +
+            '<span class="pc-meta">' + pc.escapeHtml(pc.t("issues.matchScore",
+              { score: s.combinedScore }, s.combinedScore + '% match')) + '</span>';
+          host.appendChild(div);
+        });
+      }).catch(function () { /* panel stays as-is */ });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shared Issues — Admin — Public Complaint Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    html { scroll-behavior: smooth; }
+    /* Eleven columns, several of them chips (priority, status, match) that
+       cannot shrink: the table keeps this readable floor at every width and the
+       .pc-table-wrap scrolls. 78rem keeps the department/officer columns and
+       the action pair on one line. */
+    #issues-table-wrap table { min-width: 78rem; }
+    .pc-report-row { border: 1px solid var(--pc-border); border-radius: var(--pc-radius); padding: .6rem .75rem; }
+    .pc-report-row + .pc-report-row { margin-top: .5rem; }
+    .pc-report-row .pc-meta { font-size: .78rem; }
+    .pc-history-item { font-size: .82rem; }
+    .pc-history-item + .pc-history-item { margin-top: .35rem; }
+  </style>
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="admin">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="pc-navbar navbar navbar-expand-lg" aria-label="Main">
+    <div class="container-fluid">
+      <button class="btn pc-btn pc-btn-ghost text-white d-lg-none" type="button"
+              data-pc-sidebar-toggle aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
+      <a class="navbar-brand d-flex align-items-center" href="admin-dashboard.html">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="pc-role-chip" data-pc-role-chip>Super Admin</span>
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="pc-brand-glyph" aria-hidden="true" id="pc-user-initials">SV</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header pc-user-name">S. Verma · Super Admin</h6></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="admin-login.html">Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="pc-app-shell">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="pc-sidebar" aria-label="Admin navigation">
+      <nav class="pc-sidebar-nav">
+        <div class="pc-sidebar-label">Administration</div>
+        <a class="pc-sidebar-link" href="admin-dashboard.html">
+          <span class="pc-sidebar-glyph">▦</span> Dashboard</a>
+        <a class="pc-sidebar-link" href="admin-complaints.html">
+          <span class="pc-sidebar-glyph">☰</span> All Complaints</a>
+        <a class="pc-sidebar-link active" href="admin-issues.html" aria-current="page">
+          <span class="pc-sidebar-glyph">🔗</span> Shared Issues</a>
+        <a class="pc-sidebar-link" href="admin-review.html">
+          <span class="pc-sidebar-glyph">👁</span> Review Required</a>
+        <a class="pc-sidebar-link" href="admin-departments.html">
+          <span class="pc-sidebar-glyph">🏢</span> Departments</a>
+        <a class="pc-sidebar-link" href="admin-users.html">
+          <span class="pc-sidebar-glyph">👥</span> Department Users</a>
+        <a class="pc-sidebar-link" href="admin-analytics.html">
+          <span class="pc-sidebar-glyph">📈</span> Analytics</a>
+        <a class="pc-sidebar-link" href="admin-notifications.html">
+          <span class="pc-sidebar-glyph">🔔</span> Notifications</a>
+        <div class="pc-sidebar-label">Account</div>
+        <a class="pc-sidebar-link" href="admin-login.html">
+          <span class="pc-sidebar-glyph">⎋</span> Sign out</a>
+      </nav>
+      <div class="pc-sidebar-footer">Admin Portal · live system data</div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="pc-app-main" id="main-content">
+      <header class="pc-page-header">
+        <div>
+          <h1>Shared Issues</h1>
+          <p>One row per public issue. <strong>Reports</strong> is how many citizens reported that
+            same issue — it is not a count of issues. Several reports raise the issue's priority
+            and all of them share one status.</p>
+        </div>
+      </header>
+
+      <section class="pc-card mb-4" aria-labelledby="issue-filters">
+        <div class="pc-card-header"><span id="issue-filters">Filters</span></div>
+        <div class="pc-card-body">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+              <label class="form-label" for="flt-search">Search</label>
+              <input class="form-control" id="flt-search" type="search" placeholder="Issue ID, category, department…">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="flt-status">Status</label>
+              <select class="form-select" id="flt-status">
+                <option value="">All statuses</option>
+                <option value="PENDING_ANALYSIS">Queued for Analysis</option>
+                <option value="ANALYZED">AI Analyzed</option>
+                <option value="REVIEW_REQUIRED">Review Required</option>
+                <option value="OPEN">Open</option>
+                <option value="UNDER_REVIEW">Under Review</option>
+                <option value="ASSIGNED">Assigned</option>
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="RESOLVED">Resolved</option>
+                <option value="CLOSED">Closed</option>
+                <option value="REJECTED">Rejected</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label" for="flt-dept">Department</label>
+              <input class="form-control" id="flt-dept" type="text" placeholder="e.g. ROAD_DEPARTMENT">
+            </div>
+            <div class="col-md-2 d-grid">
+              <button class="pc-btn pc-btn-primary" type="button" id="btn-refresh">Refresh</button>
+            </div>
+          </div>
+          <p class="pc-meta mt-3 mb-0" id="issues-count">Loading…</p>
+        </div>
+      </section>
+
+      <section class="pc-card mb-4" id="review-card" aria-labelledby="review-title" hidden>
+        <div class="pc-card-header"><span id="review-title">Uncertain matches awaiting your decision</span></div>
+        <div class="pc-card-body" id="review-body"></div>
+      </section>
+
+      <section class="pc-card mb-4" aria-labelledby="issues-table-title">
+        <div class="pc-card-header"><span id="issues-table-title">Issues</span></div>
+        <div class="pc-table-wrap" style="border:0;border-radius:0;box-shadow:none" id="issues-table-wrap">
+          <table class="pc-table table table-hover align-middle">
+            <caption class="visually-hidden">Shared issues, one row each</caption>
+            <thead>
+              <tr>
+                <th scope="col">Issue ID</th>
+                <th scope="col">Category</th>
+                <th scope="col">Reports</th>
+                <th scope="col">AI Severity</th>
+                <th scope="col">Priority</th>
+                <th scope="col">Department</th>
+                <th scope="col">Officer</th>
+                <th scope="col">Status</th>
+                <th scope="col">Match</th>
+                <th scope="col">Updated</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody id="issue-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="pc-card" id="detail-card" aria-labelledby="detail-title" hidden>
+        <div class="pc-card-header pc-flex-between">
+          <span id="detail-title">Issue detail</span>
+          <button class="pc-btn pc-btn-outline pc-btn-sm" type="button" id="btn-close-detail">Close</button>
+        </div>
+        <div class="pc-card-body" id="detail-body"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth-api.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      var state = { query: "", status: "", department: "", issues: [], total: null, openId: null };
+
+      function esc(v) { return pc.escapeHtml(v == null ? "" : String(v)); }
+      function fmtDate(v) {
+        if (!v) { return "—"; }
+        var d = new Date(v);
+        return isNaN(d.getTime()) ? esc(v) : d.toLocaleString();
+      }
+      function badge(token) {
+        return pc.badge(String(token || "").toLowerCase());
+      }
+      function el(tag, cls, text) {
+        var n = document.createElement(tag);
+        if (cls) { n.className = cls; }
+        if (text != null) { n.textContent = text; }
+        return n;
+      }
+      /* "N reports" must never be read as "N issues". The count is composed
+         through the catalog so Hindi and Marathi read the count and its noun in
+         their own word order instead of seeing an English fragment. */
+      function reportsLabel(issue) {
+        var n = issue.reportCount || 0;
+        return n === 1
+          ? pc.t("issues.reportCountOne", null, "1 report")
+          : pc.t("issues.reportCount", { count: n }, n + " reports");
+      }
+
+      function params() {
+        var p = { limit: 500 };
+        if (state.query) { p.search = state.query; }
+        if (state.status) { p.status = state.status; }
+        if (state.department) { p.department = state.department; }
+        return p;
+      }
+
+      async function loadIssues() {
+        try {
+          var res = await pcApi.issues(params());
+          state.issues = res.issues || [];
+          state.total = res.total;
+          renderSummary(state.total);
+          renderTable();
+        } catch (e) {
+          pc.toast(e.message, { type: "danger", title: "Unable to load issues" });
+          state.issues = [];
+          state.total = null;
+          renderSummary(null);
+          renderTable();
+        }
+      }
+
+      function renderSummary(total) {
+        var reports = state.issues.reduce(function (sum, i) { return sum + (i.reportCount || 0); }, 0);
+        var summary = pc.t("issues.summary",
+          { issues: state.issues.length, reports: reports },
+          state.issues.length + " issue(s) · " + reports + " citizen report(s) in total — " +
+            "issue metrics count issues, submission metrics count reports.");
+        if (total != null && total !== state.issues.length) {
+          summary += pc.t("issues.summaryTotal", { total: total }, " (total in database: " + total + ")");
+        }
+        document.getElementById("issues-count").textContent = summary;
+      }
+
+      function matchCell(i) {
+        var bits = [];
+        if (i.unconfirmedReportCount > 0) {
+          bits.push(pc.t("issues.autoLinked", { count: i.unconfirmedReportCount },
+            i.unconfirmedReportCount + " auto-linked, unconfirmed"));
+        }
+        if (i.matchScore != null) {
+          bits.push(pc.t("issues.score", { value: i.matchScore }, "score " + i.matchScore));
+        }
+        if (i.pendingMatchCount > 0) {
+          bits.push(pc.t("issues.inReview", { count: i.pendingMatchCount }, i.pendingMatchCount + " in review"));
+        }
+        return bits.length ? bits.join(" · ") : "—";
+      }
+
+      function renderTable() {
+        var tbody = document.getElementById("issue-rows");
+        tbody.innerHTML = "";
+        if (!state.issues.length) {
+          var tr = document.createElement("tr");
+          var td = document.createElement("td");
+          td.colSpan = 11;
+          td.className = "pc-meta";
+          td.textContent = "No issues match the current filters.";
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+        state.issues.forEach(function (i) {
+          var tr = document.createElement("tr");
+
+          var tdId = el("td", "pc-id", i.id);
+          var tdCat = el("td", "pc-meta", i.category || pc.t("category.notAnalyzed", null, "Not analyzed"));
+
+          var tdReports = el("td", null);
+          var strong = el("strong", null, reportsLabel(i));
+          tdReports.appendChild(strong);
+          tdReports.title = "Citizen reports grouped into this one issue";
+          if (i.reporterCount != null && i.reporterCount !== i.reportCount) {
+            tdReports.appendChild(el("span", "pc-meta d-block",
+              pc.t("issues.reporterCount", { count: i.reporterCount }, i.reporterCount + " distinct citizens")));
+          }
+
+          var tdSeverity = el("td", "pc-meta", i.severity == null ? "—" : String(i.severity));
+
+          var tdPriority = el("td", null);
+          tdPriority.appendChild(i.priorityLevel ? badge(i.priorityLevel)
+            : document.createTextNode("—"));
+          if (i.priorityScore != null) {
+            tdPriority.appendChild(el("span", "pc-meta d-block",
+              pc.t("issues.score", { value: i.priorityScore }, "score " + i.priorityScore)));
+          }
+
+          var tdDept = el("td", "pc-meta", i.department || pc.t("admin.unassigned", null, "Unassigned"));
+          var tdOfficer = el("td", "pc-meta", i.assignedOfficerName || "—");
+          var tdStatus = el("td", null);
+          tdStatus.appendChild(badge(i.status));
+          var tdMatch = el("td", "pc-meta", matchCell(i));
+          var tdUpdated = el("td", "pc-meta", fmtDate(i.updatedAt));
+
+          var tdAction = el("td", null);
+          var open = el("button", "pc-btn pc-btn-outline pc-btn-sm", "Open");
+          open.type = "button";
+          open.addEventListener("click", function () { openDetail(i.id); });
+          tdAction.appendChild(open);
+
+          [tdId, tdCat, tdReports, tdSeverity, tdPriority, tdDept, tdOfficer, tdStatus, tdMatch, tdUpdated, tdAction]
+            .forEach(function (td) { tr.appendChild(td); });
+          tbody.appendChild(tr);
+        });
+      }
+
+      /* --------------------------- Detail --------------------------- */
+
+      function section(title) {
+        var wrap = el("div", "mb-4");
+        wrap.appendChild(el("h2", "h6", title));
+        return wrap;
+      }
+
+      async function openDetail(id) {
+        var card = document.getElementById("detail-card");
+        var body = document.getElementById("detail-body");
+        card.hidden = false;
+        state.openId = id;
+        body.innerHTML = "";
+        body.appendChild(el("p", "pc-meta", pc.t("issues.loading", { id: id }, "Loading issue " + id + "…")));
+        var detail;
+        try {
+          detail = await pcApi.issue(id);
+        } catch (e) {
+          body.innerHTML = "";
+          body.appendChild(el("p", "pc-alert pc-alert-danger", e.message));
+          return;
+        }
+        renderDetail(detail);
+      }
+
+      function renderDetail(detail) {
+        var i = detail.issue;
+        var body = document.getElementById("detail-body");
+        body.innerHTML = "";
+
+        /* Summary */
+        var head = el("div", "mb-3");
+        head.appendChild(el("div", "pc-id", i.id + " · " + reportsLabel(i) + " · " +
+          pc.t("issues.reporterCount", { count: i.reporterCount || 0 },
+            (i.reporterCount || 0) + " distinct citizens")));
+        var badges = el("div", "d-flex flex-wrap gap-2 align-items-center mt-2");
+        badges.appendChild(badge(i.status));
+        if (i.priorityLevel) { badges.appendChild(pc.badge(String(i.priorityLevel).toLowerCase(), { priority: true })); }
+        badges.appendChild(el("span", "pc-meta",
+          pc.t("issues.aiSeverity", { severity: i.severity == null ? "—" : i.severity },
+            "AI severity: " + (i.severity == null ? "—" : i.severity) +
+              " (kept from the most serious report)")));
+        head.appendChild(badges);
+        body.appendChild(head);
+
+        /* Update form */
+        var form = section("Shared status & assignment (applies to every report)");
+        form.innerHTML +=
+          '<div class="row g-2 align-items-end">' +
+            '<div class="col-md-3"><label class="form-label" for="upd-status">Status</label>' +
+              '<select class="form-select" id="upd-status">' +
+                ["", "OPEN", "UNDER_REVIEW", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED", "REJECTED"]
+                  .map(function (s) { return '<option value="' + s + '">' + (s ? pc.labelize(s.toLowerCase()) : "— no change —") + '</option>'; }).join("") +
+              '</select></div>' +
+            '<div class="col-md-3"><label class="form-label" for="upd-dept">Department</label>' +
+              '<input class="form-control" id="upd-dept" placeholder="e.g. ROAD_DEPARTMENT" value="' + esc(i.department || "") + '"></div>' +
+            '<div class="col-md-2"><label class="form-label" for="upd-priority">Priority</label>' +
+              '<select class="form-select" id="upd-priority"><option value="">— no change —</option>' +
+                ["LOW", "MEDIUM", "HIGH", "CRITICAL"].map(function (p) { return '<option value="' + p + '">' + pc.labelize(p.toLowerCase()) + '</option>'; }).join("") +
+              '</select></div>' +
+            '<div class="col-md-3"><label class="form-label" for="upd-officer">Assign officer</label>' +
+              '<select class="form-select" id="upd-officer"><option value="">— no change —</option>' +
+                '<option value="0">Clear assignment</option></select></div>' +
+          '</div>' +
+          '<div class="row g-2 mt-2">' +
+            '<div class="col-md-6"><label class="form-label" for="upd-remark">Citizen-visible remark (added to every report)</label>' +
+              '<textarea class="form-control" id="upd-remark" rows="2"></textarea></div>' +
+            '<div class="col-md-6"><label class="form-label" for="upd-note">Internal note (staff only — never shown to citizens)</label>' +
+              '<textarea class="form-control" id="upd-note" rows="2"></textarea></div>' +
+          '</div>' +
+          '<button class="pc-btn pc-btn-primary mt-3" type="button" id="btn-save-issue">Save changes</button>';
+        body.appendChild(form);
+
+        /* Merge / split */
+        var ops = section("Correct the grouping");
+        ops.innerHTML +=
+          '<div class="row g-2 align-items-end">' +
+            '<div class="col-md-4"><label class="form-label" for="merge-source">Merge another issue INTO this one</label>' +
+              '<input class="form-control" id="merge-source" placeholder="Source issue ID, e.g. ISS-0007"></div>' +
+            '<div class="col-md-5"><label class="form-label" for="merge-reason">Reason</label>' +
+              '<input class="form-control" id="merge-reason" placeholder="Why these are one issue"></div>' +
+            '<div class="col-md-3 d-grid"><button class="pc-btn pc-btn-outline" type="button" id="btn-merge">Merge</button></div>' +
+          '</div>' +
+          '<p class="pc-meta mt-3 mb-1">Separate a report that does not belong to this issue:</p>' +
+          '<div class="row g-2 align-items-end">' +
+            '<div class="col-md-7"><select class="form-select" id="split-report"></select></div>' +
+            '<div class="col-md-5"><input class="form-control" id="split-reason" placeholder="Reason for separating"></div>' +
+          '</div>' +
+          '<button class="pc-btn pc-btn-outline mt-2" type="button" id="btn-split">Split selected report out</button>';
+        body.appendChild(ops);
+
+        /* Reports */
+        var reports = section(pc.t("issues.reportsHeading", { count: detail.reports.length },
+          "Reports of this issue (" + detail.reports.length + ")"));
+        detail.reports.forEach(function (r) {
+          var row = el("div", "pc-report-row");
+          row.innerHTML =
+            '<div class="d-flex justify-content-between flex-wrap gap-2">' +
+              '<span class="pc-id">' + esc(r.id) + '</span>' +
+              '<span class="pc-meta">' + esc(r.linkState || "") +
+                (r.linkScore != null
+                  ? " · " + esc(pc.t("issues.score", { value: r.linkScore }, "score " + r.linkScore))
+                  : "") + '</span>' +
+            '</div>' +
+            '<div class="pc-meta">' + esc(pc.t("issues.reportMeta", {
+                category: r.category || pc.t("category.notAnalyzed", null, "Not analyzed"),
+                severity: r.severity == null ? "—" : r.severity,
+                location: r.location || pc.t("issues.noLocation", null, "no location")
+              }, (r.category || "Not analyzed") + " · severity " +
+                (r.severity == null ? "—" : r.severity) + " · " +
+                (r.location || "no location"))) + '</div>' +
+            '<div class="pc-meta">' +
+              esc(pc.t("issues.reportFiled", { date: fmtDate(r.createdAt) },
+                "filed " + fmtDate(r.createdAt)) +
+                (r.reportedBy ? pc.t("issues.reportBy", { name: r.reportedBy }, " · by " + r.reportedBy) : "")) +
+            '</div>';
+          reports.appendChild(row);
+        });
+        body.appendChild(reports);
+
+        /* Pending matches */
+        if (detail.pendingMatches && detail.pendingMatches.length) {
+          var pend = section("Uncertain matches for this issue");
+          detail.pendingMatches.forEach(function (c) {
+            var row = el("div", "pc-report-row");
+            row.innerHTML =
+              '<div class="pc-meta">' + esc(pc.t("issues.pendingLinked",
+                { complaint: c.complaintId, candidate: c.candidateGroupId },
+                "Report " + c.complaintId + " ↔ " + c.candidateGroupId)) +
+                ' · ' + esc(pc.t("issues.scores", { text: c.textScore, combined: c.combinedScore },
+                  "text " + c.textScore + " · combined " + c.combinedScore)) + '</div>' +
+              '<div class="pc-meta mb-2">' + esc(c.complaintSummary || "") + '</div>';
+            var confirm = el("button", "pc-btn pc-btn-primary pc-btn-sm", "Confirm match");
+            confirm.type = "button";
+            confirm.addEventListener("click", function () { decide(c.id, true); });
+            var reject = el("button", "pc-btn pc-btn-outline pc-btn-sm", "Reject");
+            reject.type = "button";
+            reject.addEventListener("click", function () { decide(c.id, false); });
+            /* One container with a real gap (see .pc-actions): the confirm
+               and reject controls keep their separation at every width and wrap
+               as a pair instead of meeting edge-to-edge. */
+            var actions = el("div", "pc-actions");
+            actions.appendChild(confirm);
+            actions.appendChild(reject);
+            row.appendChild(actions);
+            pend.appendChild(row);
+          });
+          body.appendChild(pend);
+        }
+
+        /* History */
+        var history = section("Audit trail");
+        (detail.history || []).forEach(function (h) {
+          var item = el("div", "pc-history-item");
+          /* The audit line is data (date, actor, role token) plus a separator:
+             only the "system" fallback is copy, so only it goes through the
+             catalog. */
+          var actor = h.actor || pc.t("issues.systemActor", null, "system");
+          item.innerHTML = '<span class="pc-id">' + esc(h.type) + '</span> ' +
+            '<span class="pc-meta">' + esc(fmtDate(h.at) + " · " + actor +
+              (h.actorRole ? " (" + h.actorRole + ")" : "")) + '</span>' +
+            '<div>' + esc(h.reason || "") + (h.detail ? ' <span class="pc-meta">' + esc(h.detail) + '</span>' : '') + '</div>';
+          history.appendChild(item);
+        });
+        body.appendChild(history);
+
+        /* Populate the split select and the officer picker. */
+        var splitSelect = document.getElementById("split-report");
+        detail.reports.forEach(function (r) {
+          var opt = document.createElement("option");
+          opt.value = r.id;
+          opt.textContent = r.id + " · " + (r.category || "unanalyzed") + " · " + (r.linkState || "");
+          splitSelect.appendChild(opt);
+        });
+        populateOfficers(i.department);
+
+        document.getElementById("btn-save-issue").addEventListener("click", function () { saveIssue(i.id); });
+        document.getElementById("btn-merge").addEventListener("click", function () { mergeInto(i.id); });
+        document.getElementById("btn-split").addEventListener("click", function () { splitOut(i.id); });
+      }
+
+      async function populateOfficers(department) {
+        var select = document.getElementById("upd-officer");
+        if (!select) { return; }
+        try {
+          var officers = await pcApi.officers(department || "");
+          officers.forEach(function (o) {
+            var opt = document.createElement("option");
+            opt.value = o.id;
+            /* The department is shown through its catalog label: the internal
+               token (ROAD_DEPARTMENT) is an implementation value, the label is
+               the localized name (see pc.deptLabel in js/design-system.js). */
+            opt.textContent = (o.fullName || o.email || ("#" + o.id))
+              + (o.department ? " · " + pc.deptLabel(o.department) : "");
+            select.appendChild(opt);
+          });
+        } catch (e) { /* the picker simply stays empty; the ID can still be typed via the API */ }
+      }
+
+      async function saveIssue(id) {
+        var payload = {};
+        var status = document.getElementById("upd-status").value;
+        if (status) { payload.status = status; }
+        var dept = document.getElementById("upd-dept").value.trim();
+        if (dept) { payload.department = dept; }
+        var priority = document.getElementById("upd-priority").value;
+        if (priority) { payload.priority = priority; }
+        var officer = document.getElementById("upd-officer").value;
+        if (officer !== "") { payload.assignedOfficerId = Number(officer); }
+        var remark = document.getElementById("upd-remark").value.trim();
+        if (remark) { payload.remark = remark; }
+        var note = document.getElementById("upd-note").value.trim();
+        if (note) { payload.internalNote = note; }
+        if (!Object.keys(payload).length) {
+          pc.toast("Nothing to save — change at least one field.", { type: "warning" });
+          return;
+        }
+        try {
+          var detail = await pcApi.updateIssue(id, payload);
+          pc.toast("Issue updated — every report follows the shared status.", { type: "success" });
+          renderDetail(detail);
+          await loadIssues();
+        } catch (e) {
+          pc.toast(e.message, { type: "danger", title: "Update failed" });
+        }
+      }
+
+      async function mergeInto(targetId) {
+        var source = document.getElementById("merge-source").value.trim();
+        if (!source) { pc.toast("Enter the issue ID to merge into this one.", { type: "warning" }); return; }
+        try {
+          var detail = await pcApi.mergeIssues({
+            sourceIssueId: source, targetIssueId: targetId,
+            reason: document.getElementById("merge-reason").value.trim() || null
+          });
+          pc.toast("Issues merged.", { type: "success" });
+          renderDetail(detail);
+          await loadIssues();
+        } catch (e) {
+          pc.toast(e.message, { type: "danger", title: "Merge failed" });
+        }
+      }
+
+      async function splitOut(id) {
+        var select = document.getElementById("split-report");
+        if (!select || !select.value) { pc.toast("Select the report to separate.", { type: "warning" }); return; }
+        try {
+          var detail = await pcApi.splitIssue(id, {
+            complaintIds: [select.value],
+            reason: document.getElementById("split-reason").value.trim() || null
+          });
+          pc.toast("Report separated into its own issue.", { type: "success" });
+          renderDetail(detail);
+          await loadIssues();
+        } catch (e) {
+          pc.toast(e.message, { type: "danger", title: "Split failed" });
+        }
+      }
+
+      async function decide(candidateId, confirm) {
+        try {
+          if (confirm) { await pcApi.confirmIssueCandidate(candidateId, "Confirmed by administrator"); }
+          else { await pcApi.rejectIssueCandidate(candidateId, "Rejected by administrator"); }
+          pc.toast(confirm ? "Match confirmed." : "Match rejected.", { type: "success" });
+          await loadIssues();
+          if (state.openId) { await openDetail(state.openId); }
+          await loadReview();
+        } catch (e) {
+          pc.toast(e.message, { type: "danger", title: "Decision failed" });
+        }
+      }
+
+      async function loadReview() {
+        var card = document.getElementById("review-card");
+        var body = document.getElementById("review-body");
+        try {
+          var candidates = await pcApi.issueReview();
+          card.hidden = !candidates.length;
+          body.innerHTML = "";
+          candidates.forEach(function (c) {
+            var row = el("div", "pc-report-row");
+            row.innerHTML =
+              '<div class="pc-meta">' + esc(pc.t("issues.pendingMayBelong",
+                { complaint: c.complaintId, candidate: c.candidateGroupId },
+                "Report " + c.complaintId + " may belong to issue " + c.candidateGroupId)) +
+                ' · ' + esc(pc.t("issues.scores", { text: c.textScore, combined: c.combinedScore },
+                  "text " + c.textScore + " · combined " + c.combinedScore)) + '</div>' +
+              '<div class="pc-meta mb-2">' + esc(c.complaintSummary || "") + '</div>';
+            var confirm = el("button", "pc-btn pc-btn-primary pc-btn-sm", "Confirm match");
+            confirm.type = "button";
+            confirm.addEventListener("click", function () { decide(c.id, true); });
+            var reject = el("button", "pc-btn pc-btn-outline pc-btn-sm", "Reject");
+            reject.type = "button";
+            reject.addEventListener("click", function () { decide(c.id, false); });
+            /* One container with a real gap (see .pc-actions): the confirm
+               and reject controls keep their separation at every width and wrap
+               as a pair instead of meeting edge-to-edge. */
+            var actions = el("div", "pc-actions");
+            actions.appendChild(confirm);
+            actions.appendChild(reject);
+            row.appendChild(actions);
+            body.appendChild(row);
+          });
+          if (!candidates.length) { body.textContent = "No uncertain matches waiting."; }
+        } catch (e) {
+          card.hidden = true;
+        }
+      }
+
+      /* --------------------------- Wiring --------------------------- */
+
+      document.getElementById("btn-refresh").addEventListener("click", function () {
+        state.query = document.getElementById("flt-search").value.trim();
+        state.status = document.getElementById("flt-status").value;
+        state.department = document.getElementById("flt-dept").value.trim().toUpperCase();
+        loadIssues();
+      });
+      document.getElementById("flt-search").addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") { document.getElementById("btn-refresh").click(); }
+      });
+      document.getElementById("btn-close-detail").addEventListener("click", function () {
+        document.getElementById("detail-card").hidden = true;
+        state.openId = null;
+      });
+
+      /* The summary line, the table cells (":count reports") and the detail card
+         compose sentences with data INSIDE them, so the DOM pass cannot
+         re-match them after a language change: the page re-renders from the
+         loaded state instead. */
+      if (pc.i18n && pc.i18n.onLangChange) {
+        pc.i18n.onLangChange(function () {
+          renderSummary(state.total);
+          renderTable();
+          loadReview();
+          if (state.openId) { openDetail(state.openId); }
+        });
+      }
+
+      loadIssues();
+      loadReview();
+    })();
+  </script>
+</body>
+</html>

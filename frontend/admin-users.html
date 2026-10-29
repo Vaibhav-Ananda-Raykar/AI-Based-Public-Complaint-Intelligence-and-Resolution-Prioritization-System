@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Department Users — Admin — Public Complaint Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    html { scroll-behavior: smooth; }
+    @media (max-width: 991.98px) {
+      #users-table-wrap table { min-width: 56rem; }
+    }
+    .pc-filter-chip {
+      display: inline-flex; align-items: center; gap: .35rem;
+      background: var(--pc-primary-soft); color: var(--pc-primary-strong);
+      border: 1px solid var(--pc-primary); border-radius: 999px;
+      font-size: .78rem; font-weight: 600; padding: .12rem .4rem .12rem .6rem;
+    }
+    .pc-user-cell { display: flex; align-items: center; gap: .6rem; }
+    .pc-user-avatar {
+      width: 2rem; height: 2rem; flex: none; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--pc-primary-soft); color: var(--pc-primary-strong);
+      font-size: .72rem; font-weight: 700;
+    }
+    #users-loading .spinner-border { width: 1.1rem; height: 1.1rem; border-width: .15em; }
+  </style>
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="admin">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="pc-navbar navbar navbar-expand-lg" aria-label="Main">
+    <div class="container-fluid">
+      <button class="btn pc-btn pc-btn-ghost text-white d-lg-none" type="button"
+              data-pc-sidebar-toggle aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
+      <a class="navbar-brand d-flex align-items-center" href="admin-dashboard.html">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="pc-role-chip" data-pc-role-chip>Super Admin</span>
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white position-relative" type="button"
+                  data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                  id="pc-notif-bell" aria-label="Notifications">
+            🔔
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="nav-unread-count" hidden>0</span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-0 pc-notif-menu">
+            <h6 class="dropdown-header">Notifications</h6>
+            <ul class="list-unstyled mb-0" id="nav-notification-list"></ul>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item text-center pc-meta" type="button" id="nav-mark-all-read">Mark all as read</button>
+            <a class="dropdown-item text-center pc-meta" href="admin-notifications.html">View all notifications</a>
+          </div>
+        </div>
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="pc-brand-glyph" aria-hidden="true" id="pc-user-initials">SV</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header pc-user-name">Super Admin</h6></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="admin-login.html">Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="pc-app-shell">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="pc-sidebar" aria-label="Admin navigation">
+      <nav class="pc-sidebar-nav">
+        <div class="pc-sidebar-label">Administration</div>
+        <a class="pc-sidebar-link" href="admin-dashboard.html">
+          <span class="pc-sidebar-glyph">▦</span> Dashboard</a>
+        <a class="pc-sidebar-link" href="admin-complaints.html">
+          <span class="pc-sidebar-glyph">☰</span> All Complaints</a>
+        <a class="pc-sidebar-link" href="admin-issues.html">
+          <span class="pc-sidebar-glyph">🔗</span> Shared Issues</a>
+        <a class="pc-sidebar-link" href="admin-review.html">
+          <span class="pc-sidebar-glyph">👁</span> Review Required</a>
+        <a class="pc-sidebar-link" href="admin-departments.html">
+          <span class="pc-sidebar-glyph">🏢</span> Departments</a>
+        <a class="pc-sidebar-link active" href="admin-users.html" aria-current="page">
+          <span class="pc-sidebar-glyph">👥</span> Department Users</a>
+        <a class="pc-sidebar-link" href="admin-analytics.html">
+          <span class="pc-sidebar-glyph">📈</span> Analytics</a>
+        <a class="pc-sidebar-link" href="admin-notifications.html">
+          <span class="pc-sidebar-glyph">🔔</span> Notifications
+          <span class="pc-badge pc-badge-neutral ms-auto" id="sidebar-unread" hidden>0 new</span></a>
+        <div class="pc-sidebar-label">Account</div>
+        <a class="pc-sidebar-link" href="admin-login.html">
+          <span class="pc-sidebar-glyph">⎋</span> Sign out</a>
+      </nav>
+      <div class="pc-sidebar-footer">Admin Portal</div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="pc-app-main" id="main-content">
+      <header class="pc-page-header pc-flex-between">
+        <div>
+          <h1>Department Users</h1>
+          <p>Officers and administrators of the staff directory. Create, reassign, activate or deactivate accounts.</p>
+        </div>
+        <button class="pc-btn pc-btn-primary d-none d-md-inline-flex" type="button"
+                data-bs-toggle="modal" data-bs-target="#user-modal" id="btn-new-user">✚ New User</button>
+      </header>
+
+      <!-- ===================== FILTERS ===================== -->
+      <section class="pc-card mb-4" aria-labelledby="filters-title">
+        <div class="pc-card-body">
+          <div class="pc-filterbar">
+            <label class="visually-hidden" for="flt-search">Search users</label>
+            <div class="pc-search flex-grow-1">
+              <input class="form-control" id="flt-search" type="search"
+                     placeholder="Search by name or email…">
+              <button class="pc-btn pc-btn-primary" type="button" id="flt-search-btn">Search</button>
+            </div>
+            <label class="visually-hidden" for="flt-dept">Filter by department</label>
+            <select class="form-select" id="flt-dept">
+              <option value="">All departments</option>
+            </select>
+            <label class="visually-hidden" for="flt-status">Filter by status</label>
+            <select class="form-select" id="flt-status">
+              <option value="">All statuses</option>
+              <option value="ACTIVE">Active</option>
+              <option value="INACTIVE">Inactive</option>
+            </select>
+            <label class="visually-hidden" for="flt-role">Filter by role</label>
+            <select class="form-select" id="flt-role">
+              <option value="">All roles</option>
+              <option value="OFFICER">Department Officer</option>
+              <option value="ADMIN">Administrator</option>
+            </select>
+            <button class="pc-btn pc-btn-ghost" type="button" id="reset-filters">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== TABLE ===================== -->
+      <section class="pc-card">
+        <div class="pc-card-header"><span>Staff Accounts</span>
+          <span class="pc-badge pc-badge-neutral" id="count-badge">—</span>
+        </div>
+        <div class="pc-table-wrap" style="border:0;border-radius:0;box-shadow:none" id="users-table-wrap">
+          <table class="pc-table table table-hover align-middle">
+            <caption class="visually-hidden">Staff accounts with roles, departments and status</caption>
+            <thead>
+              <tr>
+                <th scope="col">User</th>
+                <th scope="col">Role</th>
+                <th scope="col">Department</th>
+                <th scope="col">Assigned work</th>
+                <th scope="col">Status</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="user-rows"></tbody>
+          </table>
+        </div>
+        <div class="pc-card-body py-3" id="users-loading">
+          <span class="spinner-border text-primary" role="status" aria-hidden="true"></span>
+          <span class="pc-meta ms-2">Loading staff accounts…</span>
+        </div>
+        <div class="pc-card-body py-4" id="users-error" hidden>
+          <div class="pc-empty">
+            <div class="pc-empty-glyph" aria-hidden="true">⚠️</div>
+            <h3>Staff accounts could not be loaded</h3>
+            <p id="users-error-text">Check that the backend is running, then try again.</p>
+            <button class="pc-btn pc-btn-outline" type="button" id="users-retry">Retry</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="pc-card mt-3" id="users-empty" hidden>
+        <div class="pc-card-body">
+          <div class="pc-empty">
+            <div class="pc-empty-glyph" aria-hidden="true">🔍</div>
+            <h3>No users match your filters</h3>
+            <p>Try a different search term or remove the filters.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================== CREATE / EDIT MODAL ===================== -->
+  <div class="modal fade pc-modal" id="user-modal" tabindex="-1" aria-labelledby="user-modal-title" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="user-modal-title">New staff user</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form class="pc-form" id="user-form" novalidate>
+            <input type="hidden" id="uf-id">
+            <div class="pc-field">
+              <label class="form-label required" for="uf-name">Full name</label>
+              <input class="form-control" id="uf-name" type="text" placeholder="e.g. J. Alvarez" data-pc-validate="required" maxlength="100">
+              <div class="pc-error" hidden></div>
+            </div>
+            <div class="pc-field">
+              <label class="form-label required" for="uf-email">Work email</label>
+              <input class="form-control" id="uf-email" type="email" placeholder="officer@department.example.com" data-pc-validate="email" maxlength="120">
+              <div class="pc-error" hidden></div>
+            </div>
+            <div class="row g-3">
+              <div class="pc-field col-12 col-sm-6">
+                <label class="form-label" for="uf-mobile">Mobile (optional)</label>
+                <input class="form-control" id="uf-mobile" type="tel" placeholder="9876543210" maxlength="15">
+                <div class="pc-error" hidden></div>
+              </div>
+              <div class="pc-field col-12 col-sm-6">
+                <label class="form-label" for="uf-designation">Designation (optional)</label>
+                <input class="form-control" id="uf-designation" type="text" placeholder="e.g. Field Officer" maxlength="80">
+                <div class="pc-error" hidden></div>
+              </div>
+            </div>
+            <div class="row g-3">
+              <div class="pc-field col-12 col-sm-6">
+                <label class="form-label" for="uf-role">Role</label>
+                <select class="form-select" id="uf-role">
+                  <option value="OFFICER">Department Officer</option>
+                  <option value="ADMIN">Administrator</option>
+                </select>
+                <div class="pc-error" hidden></div>
+              </div>
+              <div class="pc-field col-12 col-sm-6" id="uf-dept-wrap">
+                <label class="form-label required" for="uf-dept">Department</label>
+                <select class="form-select" id="uf-dept" data-pc-validate="required">
+                  <option value="">Select a department…</option>
+                </select>
+                <div class="pc-error" hidden></div>
+              </div>
+            </div>
+            <div class="pc-field" id="uf-status-wrap" hidden>
+              <label class="form-label" for="uf-status">Account status</label>
+              <select class="form-select" id="uf-status">
+                <option value="ACTIVE">Active</option>
+                <option value="INACTIVE">Inactive</option>
+              </select>
+            </div>
+            <div class="pc-field">
+              <label class="form-label" id="uf-password-label" for="uf-password">Password</label>
+              <input class="form-control" id="uf-password" type="password" autocomplete="new-password"
+                     placeholder="At least 8 characters, with upper case, lower case and a digit" maxlength="128">
+              <div class="pc-error" hidden></div>
+              <p class="pc-meta mb-0 mt-1" id="uf-password-hint">Minimum 8 characters with upper case, lower case and a digit.</p>
+            </div>
+            <div class="pc-alert pc-alert-danger" id="uf-error" hidden role="alert"></div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="pc-btn pc-btn-secondary" type="button" data-bs-dismiss="modal">Cancel</button>
+          <button class="pc-btn pc-btn-primary" type="button" id="uf-save">Create account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth-api.js"></script>
+  <script src="js/auth-validation.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      /* Staff directory backed by the real management API (/api/admin/staff,
+         /api/admin/departments). Every action persists to staff_portal and the
+         table is re-rendered from the stored rows returned by the server — no
+         optimistic local state, no simulated success. */
+
+      var state = { query: "", dept: "", status: "", role: "" };
+      var staff = [];
+      var departments = [];
+      var editingId = null;
+
+      var rowsEl = document.getElementById("user-rows");
+      var loadingEl = document.getElementById("users-loading");
+      var errorEl = document.getElementById("users-error");
+      var emptyEl = document.getElementById("users-empty");
+      var countEl = document.getElementById("count-badge");
+      var modalEl = document.getElementById("user-modal");
+      var form = document.getElementById("user-form");
+      var errorBox = document.getElementById("uf-error");
+
+      function deptLabel(code) {
+        var hit = departments.filter(function (d) { return d.code === code; })[0];
+        /* Known departments come from the catalog so this table agrees with
+           the rest of the app; a newly created one keeps its stored name. */
+        if (hit) { return pc.departmentName(code, hit.displayName); }
+        return code || "—";
+      }
+
+      function statusBadge(status) {
+        var active = String(status || "").toUpperCase() === "ACTIVE";
+        var span = document.createElement("span");
+        span.className = "pc-badge " + (active ? "pc-status-resolved" : "pc-status-rejected");
+        span.innerHTML = '<span class="pc-dot" aria-hidden="true"></span>' +
+          (active ? "Active" : "Inactive");
+        return span;
+      }
+
+      function initials(name) {
+        var parts = String(name || "?").trim().split(/\s+/);
+        return (parts.length > 1 ? parts[0].charAt(0) + parts[parts.length - 1].charAt(0)
+                                 : parts[0].slice(0, 2)).toUpperCase();
+      }
+
+      function render() {
+        rowsEl.innerHTML = "";
+        var q = state.query.trim().toLowerCase();
+        var list = staff.filter(function (u) {
+          if (q && (u.fullName + " " + u.email).toLowerCase().indexOf(q) < 0) { return false; }
+          if (state.dept && u.department !== state.dept) { return false; }
+          if (state.status && String(u.status).toUpperCase() !== state.status) { return false; }
+          if (state.role && String(u.role).toUpperCase() !== state.role) { return false; }
+          return true;
+        });
+
+        countEl.textContent = pc.t("admin.accountCount", { count: list.length },
+          list.length + (list.length === 1 ? " account" : " accounts"));
+        emptyEl.hidden = list.length > 0;
+
+        list.forEach(function (u) {
+          var tr = document.createElement("tr");
+
+          var tdUser = document.createElement("td");
+          tdUser.innerHTML =
+            '<div class="pc-user-cell">' +
+              '<span class="pc-user-avatar" aria-hidden="true">' + pc.escapeHtml(initials(u.fullName)) + '</span>' +
+              '<div><div style="font-weight:600;font-size:.875rem">' + pc.escapeHtml(u.fullName) + '</div>' +
+              '<div class="pc-meta">' + pc.escapeHtml(u.email) + '</div></div>' +
+            '</div>';
+          tr.appendChild(tdUser);
+
+          var tdRole = document.createElement("td");
+          tdRole.className = "pc-meta";
+          tdRole.textContent = String(u.role).toUpperCase() === "ADMIN" ? "Administrator" : "Department Officer";
+          tr.appendChild(tdRole);
+
+          var tdDept = document.createElement("td");
+          tdDept.className = "pc-meta";
+          tdDept.textContent = String(u.role).toUpperCase() === "ADMIN" ? "—" : deptLabel(u.department);
+          tr.appendChild(tdDept);
+
+          var tdWork = document.createElement("td");
+          tdWork.className = "pc-meta";
+          tdWork.textContent = u.totalAssignedCount
+            ? pc.t("admin.openOfTotal", { open: u.openAssignedCount, total: u.totalAssignedCount },
+                u.openAssignedCount + " open / " + u.totalAssignedCount + " total")
+            : pc.t("admin.noAssignments", null, "No assignments");
+          tr.appendChild(tdWork);
+
+          var tdStatus = document.createElement("td");
+          tdStatus.appendChild(statusBadge(u.status));
+          tr.appendChild(tdStatus);
+
+          var tdActions = document.createElement("td");
+          tdActions.className = "d-flex flex-wrap gap-2";
+          var edit = document.createElement("button");
+          edit.type = "button";
+          edit.className = "pc-btn pc-btn-outline pc-btn-sm";
+          edit.textContent = "Edit";
+          edit.addEventListener("click", function () { openModal(u); });
+          var toggle = document.createElement("button");
+          toggle.type = "button";
+          toggle.className = "pc-btn pc-btn-ghost pc-btn-sm";
+          var isActive = String(u.status).toUpperCase() === "ACTIVE";
+          toggle.textContent = isActive ? "Deactivate" : "Activate";
+          toggle.addEventListener("click", function () { setStatus(u, !isActive); });
+          tdActions.appendChild(edit);
+          tdActions.appendChild(toggle);
+          tr.appendChild(tdActions);
+
+          rowsEl.appendChild(tr);
+        });
+      }
+
+      function load() {
+        loadingEl.hidden = false;
+        errorEl.hidden = true;
+        return Promise.all([pcApi.adminStaff({}), pcApi.adminDepartments()]).then(function (results) {
+          staff = results[0] || [];
+          departments = results[1] || [];
+          fillDepartmentSelects();
+          loadingEl.hidden = true;
+          render();
+        }).catch(function (error) {
+          loadingEl.hidden = true;
+          errorEl.hidden = false;
+          document.getElementById("users-error-text").textContent =
+            error.message || "Check that the backend is running, then try again.";
+          countEl.textContent = "—";
+        });
+      }
+
+      function fillDepartmentSelects() {
+        [document.getElementById("uf-dept"), document.getElementById("flt-dept")].forEach(function (sel, index) {
+          if (!sel) { return; }
+          var current = sel.value;
+          sel.innerHTML = "";
+          if (index === 1) {
+            var all = document.createElement("option");
+            all.value = ""; all.textContent = "All departments";
+            sel.appendChild(all);
+          } else {
+            var none = document.createElement("option");
+            none.value = ""; none.textContent = "Select a department…";
+            sel.appendChild(none);
+          }
+          departments.forEach(function (d) {
+            if (String(d.status).toUpperCase() !== "ACTIVE" && index === 0) { return; }
+            var opt = document.createElement("option");
+            opt.value = d.code;
+            opt.textContent = d.displayName;
+            sel.appendChild(opt);
+          });
+          if (current) { sel.value = current; }
+        });
+      }
+
+      /* ---------------- create / edit ---------------- */
+
+      function openModal(user) {
+        editingId = user ? user.id : null;
+        errorBox.hidden = true;
+        form.removeAttribute("data-pc-attempted");
+        document.getElementById("user-modal-title").textContent = user ? "Edit staff user" : "New staff user";
+        document.getElementById("uf-save").textContent = user ? "Save changes" : "Create account";
+        document.getElementById("uf-id").value = user ? user.id : "";
+        document.getElementById("uf-name").value = user ? user.fullName : "";
+        document.getElementById("uf-email").value = user ? user.email : "";
+        document.getElementById("uf-mobile").value = user ? (user.mobile || "") : "";
+        document.getElementById("uf-designation").value = user ? (user.designation || "") : "";
+        document.getElementById("uf-role").value = user ? user.role : "OFFICER";
+        document.getElementById("uf-role").disabled = !!user;   /* role is immutable */
+        document.getElementById("uf-dept").value = user ? (user.department || "") : "";
+        document.getElementById("uf-status-wrap").hidden = !user;
+        if (user) { document.getElementById("uf-status").value = user.status; }
+        var pwd = document.getElementById("uf-password");
+        pwd.value = "";
+        pwd.type = "password";
+        document.getElementById("uf-password-label").textContent = user
+          ? "New password (leave blank to keep the current one)" : "Password";
+        document.getElementById("uf-password-hint").hidden = !!user;
+        syncRoleFields();
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+
+      function syncRoleFields() {
+        var isAdmin = document.getElementById("uf-role").value === "ADMIN";
+        var deptWrap = document.getElementById("uf-dept-wrap");
+        deptWrap.hidden = isAdmin;
+        var dept = document.getElementById("uf-dept");
+        if (isAdmin) { dept.removeAttribute("data-pc-validate"); } else { dept.setAttribute("data-pc-validate", "required"); }
+      }
+
+      document.getElementById("uf-role").addEventListener("change", syncRoleFields);
+      document.getElementById("btn-new-user").addEventListener("click", function () { openModal(null); });
+
+      document.getElementById("uf-save").addEventListener("click", function () {
+        form.setAttribute("data-pc-attempted", "true");
+        var isAdmin = document.getElementById("uf-role").value === "ADMIN";
+        var deptField = document.getElementById("uf-dept");
+        if (isAdmin) { deptField.removeAttribute("data-pc-validate"); } else { deptField.setAttribute("data-pc-validate", "required"); }
+        if (!pcAuth.validateForm(form)) { return; }
+
+        var fullName = document.getElementById("uf-name").value.trim();
+        var email = document.getElementById("uf-email").value.trim();
+        var mobile = document.getElementById("uf-mobile").value.trim();
+        var designation = document.getElementById("uf-designation").value.trim();
+        var department = isAdmin ? null : deptField.value;
+        var password = document.getElementById("uf-password").value;
+        var saveBtn = this;
+        saveBtn.disabled = true;
+        errorBox.hidden = true;
+
+        var request;
+        if (editingId == null) {
+          request = pcApi.adminCreateStaff({
+            fullName: fullName, email: email, mobile: mobile || null,
+            password: password, role: document.getElementById("uf-role").value,
+            department: department, designation: designation || null
+          });
+        } else {
+          var payload = {
+            fullName: fullName, email: email,
+            designation: designation,
+            status: document.getElementById("uf-status").value
+          };
+          if (!isAdmin) { payload.department = department; }
+          if (password) { payload.password = password; }
+          request = pcApi.adminUpdateStaff(editingId, payload);
+        }
+
+        request.then(function (saved) {
+          saveBtn.disabled = false;
+          bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+          pc.toast(editingId == null
+            ? "Account created for " + saved.fullName + "."
+            : "Changes saved for " + saved.fullName + ".",
+            { type: "success", title: editingId == null ? "Account created" : "Account updated" });
+          return load();
+        }).catch(function (error) {
+          saveBtn.disabled = false;
+          errorBox.textContent = error.message || "The account could not be saved.";
+          errorBox.hidden = false;
+        });
+      });
+
+      function setStatus(user, activate) {
+        pcApi.adminUpdateStaff(user.id, { status: activate ? "ACTIVE" : "INACTIVE" })
+          .then(function (saved) {
+            pc.toast(saved.fullName + " is now " + (activate ? "active" : "inactive") + ".",
+              { type: activate ? "success" : "warning", title: "Account updated" });
+            return load();
+          })
+          .catch(function (error) {
+            pc.toast(error.message || "The account could not be updated.", { type: "danger" });
+          });
+      }
+
+      /* ---------------- filters ---------------- */
+
+      document.getElementById("flt-search").addEventListener("input", function () { state.query = this.value; render(); });
+      document.getElementById("flt-search-btn").addEventListener("click", function () {
+        state.query = document.getElementById("flt-search").value; render();
+      });
+      document.getElementById("flt-dept").addEventListener("change", function () { state.dept = this.value; render(); });
+      document.getElementById("flt-status").addEventListener("change", function () { state.status = this.value; render(); });
+      document.getElementById("flt-role").addEventListener("change", function () { state.role = this.value; render(); });
+      document.getElementById("reset-filters").addEventListener("click", function () {
+        state = { query: "", dept: "", status: "", role: "" };
+        document.getElementById("flt-search").value = "";
+        document.getElementById("flt-dept").value = "";
+        document.getElementById("flt-status").value = "";
+        document.getElementById("flt-role").value = "";
+        render();
+      });
+      document.getElementById("users-retry").addEventListener("click", load);
+
+      pcAuth.attachLiveValidation(form);
+      if (pc.i18n && pc.i18n.onLangChange) { pc.i18n.onLangChange(render); }
+      load();
+    })();
+  </script>
+  <script src="js/auth-guard.js"></script>
+</body>
+</html>

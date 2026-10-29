@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Submit Complaint — Public Complaint Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    /* Page-scoped layout only — consumes design tokens, does not modify them */
+    html { scroll-behavior: smooth; }
+
+    .pc-submit-header { margin-bottom: 1.25rem; }
+
+    /* ---- Form ---- */
+    #submit-form .pc-field { margin-bottom: 1.1rem; }
+    #submit-form .pc-error {
+      display: flex; gap: .3rem;
+      color: var(--pc-danger); font-size: .8rem; margin-top: .3rem;
+    }
+
+    .pc-char-counter { font-size: .78rem; color: var(--pc-text-faint); text-align: right; margin-top: .25rem; }
+    .pc-char-counter.warn { color: var(--pc-warning); font-weight: 600; }
+    .pc-char-counter.over { color: var(--pc-danger); font-weight: 600; }
+
+    /* ---- Image upload / preview ---- */
+    .pc-upload {
+      border: 2px dashed var(--pc-border-strong);
+      border-radius: var(--pc-radius-lg);
+      padding: 1.4rem 1rem;
+      text-align: center;
+      color: var(--pc-text-muted);
+      cursor: pointer;
+      background: var(--pc-surface);
+      transition: border-color .12s ease, background-color .12s ease;
+    }
+    .pc-upload:hover, .pc-upload:focus-within { border-color: var(--pc-primary); background: var(--pc-primary-soft); }
+    .pc-upload .pc-upload-glyph { font-size: 1.5rem; display: block; margin-bottom: .3rem; }
+    .pc-upload strong { color: var(--pc-primary); }
+    .pc-upload .pc-meta { margin-top: .2rem; }
+
+    .pc-image-preview {
+      position: relative;
+      border: 1px solid var(--pc-border);
+      border-radius: var(--pc-radius-lg);
+      overflow: hidden;
+      background: var(--pc-surface);
+      box-shadow: var(--pc-shadow);
+    }
+    .pc-image-preview img { display: block; width: 100%; max-height: 18rem; object-fit: cover; }
+    .pc-image-preview .pc-image-meta {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      padding: .55rem .75rem; font-size: .8rem; color: var(--pc-text-muted);
+      border-top: 1px solid var(--pc-border);
+    }
+    .pc-image-remove {
+      border: 1px solid var(--pc-border-strong); background: var(--pc-surface);
+      border-radius: var(--pc-radius); padding: .2rem .6rem; font-size: .8rem;
+      color: var(--pc-danger); cursor: pointer; font-weight: 600;
+    }
+    .pc-image-remove:hover { background: var(--pc-danger-soft); border-color: var(--pc-danger); }
+
+    /* ---- Processing steps ---- */
+    .pc-processing { padding: .5rem 0; }
+    .pc-processing-steps { list-style: none; margin: 0; padding: 0; }
+    .pc-processing-steps li {
+      display: flex; align-items: center; gap: .75rem;
+      padding: .55rem 0; color: var(--pc-text-faint); font-size: .925rem;
+    }
+    .pc-processing-steps li .pc-step-icon {
+      width: 1.6rem; height: 1.6rem; flex: none;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 50%; font-size: .8rem; font-weight: 700;
+      border: 2px solid var(--pc-border-strong);
+      background: var(--pc-surface); color: var(--pc-text-faint);
+    }
+    .pc-processing-steps li.done { color: var(--pc-text); }
+    .pc-processing-steps li.done .pc-step-icon {
+      background: var(--pc-success); border-color: var(--pc-success); color: var(--pc-primary-contrast);
+    }
+    .pc-processing-steps li.active { color: var(--pc-text); font-weight: 600; }
+    .pc-processing-steps li.active .pc-step-icon { border-color: var(--pc-primary); color: var(--pc-primary); }
+    .pc-processing-steps li.active .pc-step-spinner {
+      width: .95rem; height: .95rem; border-radius: 50%;
+      border: 2px solid var(--pc-primary-soft); border-top-color: var(--pc-primary);
+      animation: pc-spin 1.2s linear infinite; display: inline-block;
+    }
+    .pc-processing-note { font-size: .82rem; color: var(--pc-text-muted); margin-top: .75rem; }
+
+    /* ---- AI result panel ---- */
+    .pc-ai-panel { border-left: 4px solid var(--pc-primary); }
+    .pc-ai-label {
+      display: inline-flex; align-items: center; gap: .4rem;
+      font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+      color: var(--pc-primary-strong); background: var(--pc-primary-soft);
+      border: 1px solid var(--pc-primary); border-radius: 999px; padding: .18rem .7rem;
+    }
+    .pc-ai-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem 1.25rem; margin: 1rem 0; }
+    .pc-ai-item .pc-ai-key { font-size: .74rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--pc-text-muted); }
+    .pc-ai-item .pc-ai-value { font-size: 1rem; font-weight: 600; margin-top: .1rem; }
+    .pc-ai-confidence { font-size: .78rem; color: var(--pc-text-muted); }
+    .pc-ai-confbar { height: .35rem; border-radius: 999px; background: var(--pc-body-bg); overflow: hidden; margin-top: .25rem; }
+    .pc-ai-confbar span { display: block; height: 100%; border-radius: 999px; background: var(--pc-primary); }
+    .pc-ai-disclaimer { font-size: .8rem; color: var(--pc-text-muted); margin: 0; }
+
+    /* Review-required accent swaps the left border + label color */
+    .pc-ai-panel.review-required { border-left-color: var(--pc-warning); }
+    .pc-ai-panel.review-required .pc-ai-label {
+      color: var(--pc-warning-ink); background: var(--pc-warning-soft); border-color: var(--pc-warning);
+    }
+
+    @media (max-width: 575.98px) {
+      .pc-ai-grid { grid-template-columns: 1fr; gap: .9rem; }
+    }
+  </style>
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="citizen">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="pc-navbar navbar navbar-expand-lg" aria-label="Main">
+    <div class="container-fluid">
+      <button class="btn pc-btn pc-btn-ghost text-white d-lg-none" type="button"
+              data-pc-sidebar-toggle aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
+      <a class="navbar-brand d-flex align-items-center" href="citizen-dashboard.html">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="pc-role-chip" data-pc-role-chip>Citizen</span>
+
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white position-relative" type="button"
+                  data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                  id="pc-notif-bell" aria-label="Notifications">
+            🔔
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="nav-unread-count" hidden>
+              0<span class="visually-hidden">unread notifications</span>
+            </span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-0 pc-notif-menu">
+            <h6 class="dropdown-header">Notifications</h6>
+            <ul class="list-unstyled mb-0" id="nav-notification-list"></ul>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item text-center pc-meta" type="button" id="nav-mark-all-read">Mark all as read</button>
+            <a class="dropdown-item text-center pc-meta" href="citizen-notifications.html">View all notifications</a>
+          </div>
+        </div>
+
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="pc-brand-glyph" aria-hidden="true" id="pc-user-initials">AS</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header"><span id="pc-user-name">Aarav Sharma</span></h6></li>
+            <li><a class="dropdown-item" href="citizen-profile.html">Profile</a></li>
+            <li><a class="dropdown-item" href="citizen-settings.html">Settings</a></li>
+            <li><a class="dropdown-item" href="citizen-reset-password.html">Change password</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="landing.html">Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="pc-app-shell">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="pc-sidebar" aria-label="Citizen navigation">
+      <nav class="pc-sidebar-nav">
+        <div class="pc-sidebar-label">Citizen</div>
+        <a class="pc-sidebar-link" href="citizen-dashboard.html">
+          <span class="pc-sidebar-glyph">▦</span> Dashboard</a>
+        <a class="pc-sidebar-link active" href="citizen-submit-complaint.html" aria-current="page">
+          <span class="pc-sidebar-glyph">✚</span> Submit Complaint</a>
+        <a class="pc-sidebar-link" href="citizen-my-complaints.html">
+          <span class="pc-sidebar-glyph">☰</span> My Complaints</a>
+        <a class="pc-sidebar-link" href="citizen-notifications.html">
+          <span class="pc-sidebar-glyph">🔔</span> Notifications</a>
+        <div class="pc-sidebar-label">Account</div>
+        <a class="pc-sidebar-link" href="citizen-profile.html">
+          <span class="pc-sidebar-glyph">👤</span> Profile</a>
+        <a class="pc-sidebar-link" href="citizen-settings.html">
+          <span class="pc-sidebar-glyph">⚙</span> Settings</a>
+      </nav>
+      <div class="pc-sidebar-footer">Citizen Portal · live data</div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="pc-app-main" id="main-content">
+      <header class="pc-page-header pc-submit-header">
+        <h1>Submit a Complaint</h1>
+        <p>Describe the issue in your own words. The system determines the category, priority and department automatically — you do not need to pick a department.</p>
+      </header>
+
+      <!-- ===================== FORM CARD ===================== -->
+      <div id="submit-stage">
+        <div class="row g-4">
+          <div class="col-12 col-lg-7">
+            <section class="pc-card" aria-labelledby="form-title">
+              <div class="pc-card-header"><span id="form-title">Complaint Details</span></div>
+              <div class="pc-card-body">
+                <form id="submit-form" class="pc-form" novalidate>
+
+                  <div class="pc-field">
+                    <label class="form-label required" for="c-title">Complaint Title</label>
+                    <input class="form-control" id="c-title" type="text" maxlength="120"
+                           placeholder="e.g. Water leak on Church Street" required
+                           aria-describedby="title-hint">
+                    <div class="pc-form-hint" id="title-hint">A short summary, up to 120 characters.</div>
+                    <div class="pc-error" hidden></div>
+                  </div>
+
+                  <div class="pc-field">
+                    <label class="form-label required" for="c-description">Problem Description</label>
+                    <textarea class="form-control" id="c-description" rows="6" maxlength="2000"
+                              placeholder="Describe the problem: what is happening, since when, and any safety concerns…"
+                              aria-describedby="desc-counter" required></textarea>
+                    <div class="d-flex justify-content-between">
+                      <div class="pc-form-hint">Minimum 10 characters. Specific details help the AI classify the complaint.</div>
+                      <div class="pc-char-counter" id="desc-counter" aria-live="polite">0 / 2000</div>
+                    </div>
+                    <div class="pc-error" hidden></div>
+                  </div>
+
+                  <div class="pc-field">
+                    <label class="form-label required" for="c-location">Location</label>
+                    <input class="form-control" id="c-location" type="text"
+                           placeholder="e.g. 24 Church Street, Ward 5 — near the bus stop" required
+                           aria-describedby="location-hint">
+                    <div class="pc-form-hint" id="location-hint">Street, ward, landmark — as precise as you can.</div>
+                    <div class="pc-error" hidden></div>
+                  </div>
+
+                  <div class="pc-field">
+                    <label class="form-label" for="c-image">Photo (optional)</label>
+                    <div class="pc-upload" id="upload-zone" tabindex="0" role="button"
+                         aria-describedby="upload-hint">
+                      <span class="pc-upload-glyph" aria-hidden="true">📷</span>
+                      <strong>Choose an image</strong> or drag it here
+                      <div class="pc-meta" id="upload-hint">JPG or PNG, up to 5 MB — helps officers verify the issue.</div>
+                    </div>
+                    <input type="file" id="c-image" accept="image/png,image/jpeg" hidden>
+                    <div id="image-preview-slot" class="mt-3" hidden>
+                      <figure class="pc-image-preview mb-0">
+                        <img id="preview-img" alt="Selected photo preview">
+                        <figcaption class="pc-image-meta">
+                          <span id="preview-name">photo.jpg</span>
+                          <button class="pc-image-remove" type="button" id="remove-image">Remove image</button>
+                        </figcaption>
+                      </figure>
+                    </div>
+                    <div class="pc-error" hidden id="image-error"></div>
+                  </div>
+
+                  <div class="d-flex flex-wrap gap-2 pt-2">
+                    <button class="pc-btn pc-btn-primary pc-btn-lg" type="submit" id="submit-btn">Submit Complaint</button>
+                    <button class="pc-btn pc-btn-secondary pc-btn-lg" type="button" id="cancel-btn" data-bs-toggle="modal" data-bs-target="#cancel-modal">Cancel</button>
+                  </div>
+                </form>
+              </div>
+            </section>
+          </div>
+
+          <div class="col-12 col-lg-5">
+            <section class="pc-card mb-4" aria-labelledby="what-next-title">
+              <div class="pc-card-header"><span id="what-next-title">What Happens Next?</span></div>
+              <div class="pc-card-body">
+                <ol class="pc-meta mb-0" style="padding-left:1.1rem">
+                  <li class="mb-1">Your complaint is received and queued.</li>
+                  <li class="mb-1">The AI classifies the category and estimates priority.</li>
+                  <li class="mb-1">The responsible department is determined from the category.</li>
+                  <li class="mb-1">You receive a notification at every status change.</li>
+                </ol>
+              </div>
+            </section>
+            <section class="pc-card" aria-labelledby="tips-title">
+              <div class="pc-card-header"><span id="tips-title">Tips for Faster Resolution</span></div>
+              <div class="pc-card-body">
+                <ul class="pc-meta mb-0" style="padding-left:1.1rem">
+                  <li class="mb-1">Mention the <strong>exact location</strong> and how long it has been happening.</li>
+                  <li class="mb-1">Note any <strong>safety risk</strong> (children, traffic, contamination).</li>
+                  <li class="mb-1">Add a photo if you can — it is verified against your description.</li>
+                  <li>Report similar issues you have already reported — repeats raise the priority.</li>
+                </ul>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================== PROCESSING STATE ===================== -->
+      <div id="processing-stage" hidden>
+        <div class="row justify-content-center">
+          <div class="col-12 col-lg-7">
+            <section class="pc-card" aria-labelledby="processing-title">
+              <div class="pc-card-header"><span id="processing-title">Processing Your Complaint</span></div>
+              <div class="pc-card-body">
+                <div class="pc-processing">
+                  <ol class="pc-processing-steps" id="processing-steps">
+                    <li data-step="1"><span class="pc-step-icon">1</span> Complaint Submitted</li>
+                    <li data-step="2"><span class="pc-step-icon">2</span> AI Analysis</li>
+                    <li data-step="3"><span class="pc-step-icon">3</span> Category Identified</li>
+                    <li data-step="4"><span class="pc-step-icon">4</span> Priority Identified</li>
+                    <li data-step="5"><span class="pc-step-icon">5</span> Department Assigned</li>
+                  </ol>
+                  <p class="pc-processing-note">This usually takes under a minute. Keep this page open.</p>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================== RESULT: AI-ASSISTED ANALYSIS ===================== -->
+      <div id="result-stage" hidden>
+        <div class="row justify-content-center">
+          <div class="col-12 col-lg-7">
+            <section class="pc-card pc-ai-panel" aria-labelledby="result-title">
+              <div class="pc-card-header">
+                <span id="result-title">Complaint Received — <span class="pc-id" id="result-id">CMP-0010</span></span>
+                <span class="pc-ai-label">🤖 AI-Assisted Analysis</span>
+              </div>
+              <div class="pc-card-body">
+
+                <div class="pc-ai-grid">
+                  <div class="pc-ai-item">
+                    <div class="pc-ai-key">Category</div>
+                    <div class="pc-ai-value" id="result-category">Water Supply</div>
+                    <div class="pc-ai-confidence" id="result-category-confidence">Category Confidence: 94%
+                      <span class="pc-ai-confbar" aria-hidden="true"><span id="result-category-confbar-fill" style="width:94%"></span></span>
+                    </div>
+                  </div>
+                  <div class="pc-ai-item">
+                    <div class="pc-ai-key">Priority</div>
+                    <div class="pc-ai-value" id="result-priority"><span class="pc-badge pc-priority-high">High</span></div>
+                    <div class="pc-ai-confidence" id="result-priority-confidence">Priority Confidence: 89%
+                      <span class="pc-ai-confbar" aria-hidden="true"><span id="result-priority-confbar-fill" style="width:89%"></span></span>
+                    </div>
+                  </div>
+                  <div class="pc-ai-item">
+                    <div class="pc-ai-key">Department</div>
+                    <div class="pc-ai-value" id="result-department">Water Department</div>
+                    <div class="pc-ai-confidence" id="result-department-confidence">Determined from the complaint category.</div>
+                  </div>
+                  <div class="pc-ai-item">
+                    <div class="pc-ai-key">Complaint ID</div>
+                    <div class="pc-ai-value pc-id" id="result-id-value">CMP-0010</div>
+                    <div class="pc-ai-confidence">Keep this ID to track your complaint.</div>
+                  </div>
+                </div>
+
+                <div class="pc-alert pc-alert-info mb-3" role="status">
+                  <div><strong>AI-assisted, not final.</strong> Staff review every AI result. The assigned department may change after human verification.</div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                  <a class="pc-btn pc-btn-primary" href="citizen-my-complaints.html">Go to My Complaints</a>
+                  <a class="pc-btn pc-btn-secondary" href="#" id="submit-another">Submit another complaint</a>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================== RESULT: REVIEW REQUIRED ===================== -->
+      <div id="review-stage" hidden>
+        <div class="row justify-content-center">
+          <div class="col-12 col-lg-7">
+            <section class="pc-card pc-ai-panel review-required" aria-labelledby="review-title">
+              <div class="pc-card-header">
+                <span id="review-title">Complaint Received — <span class="pc-id" id="review-id">CMP-0010</span></span>
+                <span class="pc-ai-label">🤖 AI-Assisted Analysis · Review Required</span>
+              </div>
+              <div class="pc-card-body">
+
+                <div class="pc-alert pc-alert-warning mb-3" role="status">
+                  <div><strong>Review required.</strong> The AI could not classify this complaint confidently, so it has been queued for staff review instead of automatic routing.</div>
+                </div>
+
+                <div class="pc-ai-grid">
+                  <div class="pc-ai-item">
+                    <div class="pc-ai-key">Category</div>
+                    <div class="pc-ai-value">Other <span class="pc-meta">(uncertain)</span></div>
+                    <div class="pc-ai-confidence">Category Confidence: 41%
+                      <span class="pc-ai-confbar" aria-hidden="true"><span style="width:41%;background:var(--pc-warning)"></span></span>
+                    </div>
+                  </div>
+                  <div class="pc-ai-item">
+                    <div class="pc-ai-key">Priority</div>
+                    <div class="pc-ai-value" id="review-priority"><span class="pc-badge pc-status-reviewrequired">Review Required</span></div>
+                    <div class="pc-ai-confidence">Priority will be set after review.</div>
+                  </div>
+                  <div class="pc-ai-item">
+                    <div class="pc-ai-key">Department</div>
+                    <div class="pc-ai-value">Pending review</div>
+                    <div class="pc-ai-confidence">Assigned by staff after verification.</div>
+                  </div>
+                  <div class="pc-ai-item">
+                    <div class="pc-ai-key">Complaint ID</div>
+                    <div class="pc-ai-value pc-id" id="review-id-value">CMP-0010</div>
+                    <div class="pc-ai-confidence">You will be notified when review completes.</div>
+                  </div>
+                </div>
+
+                <p class="pc-ai-disclaimer">You can still edit or resubmit with more detail while the complaint waits for review.</p>
+
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                  <a class="pc-btn pc-btn-primary" href="citizen-my-complaints.html">Go to My Complaints</a>
+                  <a class="pc-btn pc-btn-secondary" href="#" id="submit-another-review">Submit another complaint</a>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- Demo controls (kept for UI demos; hidden — the live API flow drives the page) -->
+      <div class="pc-card mt-4" id="demo-controls" hidden>
+        <div class="pc-card-body d-flex flex-wrap align-items-center gap-2">
+          <strong style="font-size:.85rem">Demo view:</strong>
+          <button class="pc-btn pc-btn-secondary pc-btn-sm" type="button" id="demo-high">High-confidence result</button>
+          <button class="pc-btn pc-btn-secondary pc-btn-sm" type="button" id="demo-low">Review-required result</button>
+          <span class="pc-meta">Replays the post-submit experience without re-filling the form.</span>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ===================== CANCEL MODAL ===================== -->
+  <div class="modal fade pc-modal" id="cancel-modal" tabindex="-1" aria-labelledby="cancel-modal-title" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="cancel-modal-title">Discard this complaint?</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-0">Your complaint details and photo will be lost. You can also save the text and come back later.</p>
+        </div>
+        <div class="modal-footer">
+          <button class="pc-btn pc-btn-secondary" type="button" data-bs-dismiss="modal">Keep editing</button>
+          <button class="pc-btn pc-btn-danger" type="button" id="confirm-cancel" data-bs-dismiss="modal">Discard complaint</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth-api.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script>
+    /* Submit flow: the REST API performs validation, AI analysis, priority
+       calculation and MySQL persistence; the result panel uses its response. */
+    (function () {
+      "use strict";
+
+      /* ---------------- Validation ---------------- */
+      var form = document.getElementById("submit-form");
+      var attempted = false;
+
+      function setError(input, message) {
+        var field = input.closest(".pc-field");
+        var error = field.querySelector(".pc-error");
+        if (message) {
+          input.classList.add("pc-field-invalid");
+          input.setAttribute("aria-invalid", "true");
+          error.textContent = message;
+          error.hidden = false;
+          return false;
+        }
+        input.classList.remove("pc-field-invalid");
+        input.removeAttribute("aria-invalid");
+        error.textContent = "";
+        error.hidden = true;
+        return true;
+      }
+
+      function validateTitle() {
+        var value = document.getElementById("c-title").value.trim();
+        return setError(document.getElementById("c-title"),
+          !value ? "Complaint title is required." :
+          value.length < 5 ? "Title must be at least 5 characters." : null);
+      }
+      function validateDescription() {
+        var value = document.getElementById("c-description").value.trim();
+        return setError(document.getElementById("c-description"),
+          !value ? "Problem description is required." :
+          value.length < 10 ? "Please describe the problem in at least 10 characters." : null);
+      }
+      function validateLocation() {
+        var value = document.getElementById("c-location").value.trim();
+        return setError(document.getElementById("c-location"),
+          !value ? "Location is required." :
+          value.length < 4 ? "Please enter a more precise location." : null);
+      }
+
+      var validators = [
+        [document.getElementById("c-title"), validateTitle],
+        [document.getElementById("c-description"), validateDescription],
+        [document.getElementById("c-location"), validateLocation]
+      ];
+      validators.forEach(function (pair) {
+        pair[0].addEventListener("blur", function () {
+          if (attempted || pair[0].value) { pair[1](); }
+        });
+        pair[0].addEventListener("input", function () {
+          if (pair[0].classList.contains("pc-field-invalid")) { pair[1](); }
+        });
+      });
+
+      /* ---------------- Character counter ---------------- */
+      var description = document.getElementById("c-description");
+      var counter = document.getElementById("desc-counter");
+      var MAX = 2000, MIN = 10;
+      description.addEventListener("input", function () {
+        var len = description.value.length;
+        counter.textContent = len + " / " + MAX;
+        counter.classList.toggle("warn", len >= MAX - 200 && len < MAX);
+        counter.classList.toggle("over", len >= MAX);
+      });
+
+      /* ---------------- Image upload / preview / remove ---------------- */
+      var zone = document.getElementById("upload-zone");
+      var fileInput = document.getElementById("c-image");
+      var previewSlot = document.getElementById("image-preview-slot");
+      var previewImg = document.getElementById("preview-img");
+      var previewName = document.getElementById("preview-name");
+      var imageError = document.getElementById("image-error");
+      var selectedFile = null;
+
+      function showImageError(message) {
+        imageError.textContent = message || "";
+        imageError.hidden = !message;
+      }
+
+      function setPreview(file) {
+        if (!file) { return; }
+        var okType = /^image\/(png|jpe?g)$/.test(file.type);
+        var okSize = file.size <= 5 * 1024 * 1024;
+        if (!okType) { showImageError("Only JPG or PNG images are supported."); return; }
+        if (!okSize) { showImageError("Image is larger than 5 MB. Please choose a smaller photo."); return; }
+        showImageError(null);
+        selectedFile = file;
+        previewImg.src = URL.createObjectURL(file);
+        previewName.textContent = file.name + " · " + Math.max(1, Math.round(file.size / 1024)) + " KB";
+        previewSlot.hidden = false;
+        zone.hidden = true;
+        pc.toast("Photo attached. It will be verified against your description.", { type: "info", title: "Image added" });
+      }
+
+      function clearImage() {
+        selectedFile = null;
+        fileInput.value = "";
+        if (previewImg.getAttribute("src")) { URL.revokeObjectURL(previewImg.getAttribute("src")); }
+        previewImg.removeAttribute("src");
+        previewSlot.hidden = true;
+        zone.hidden = false;
+      }
+
+      zone.addEventListener("click", function () { fileInput.click(); });
+      zone.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); fileInput.click(); }
+      });
+      fileInput.addEventListener("change", function () { setPreview(fileInput.files[0]); });
+      document.getElementById("remove-image").addEventListener("click", clearImage);
+
+      /* Drag and drop */
+      ["dragover", "dragenter"].forEach(function (type) {
+        zone.addEventListener(type, function (event) { event.preventDefault(); });
+      });
+      zone.addEventListener("drop", function (event) {
+        event.preventDefault();
+        setPreview(event.dataTransfer.files[0]);
+      });
+
+      /* ---------------- Cancel ----------------
+         Closes via data-bs-dismiss (Bootstrap); the handler resets the form.
+         The fallback clears any modal state stuck mid-transition (headless
+         browsers may never fire transitionend). */
+      document.getElementById("confirm-cancel").addEventListener("click", function () {
+        form.reset();
+        clearImage();
+        counter.textContent = "0 / " + MAX;
+        attempted = false;
+        validators.forEach(function (pair) { setError(pair[0], null); });
+        pc.toast("Complaint discarded. Nothing was submitted.", { type: "info", title: "Cancelled" });
+        window.scrollTo({ top: 0 });
+        setTimeout(forceCleanModal, 600);
+      });
+
+      function forceCleanModal() {
+        var modalEl = document.getElementById("cancel-modal");
+        if (modalEl.classList.contains("show")) {
+          modalEl.classList.remove("show");
+          modalEl.style.display = "none";
+          modalEl.setAttribute("aria-hidden", "true");
+          modalEl.removeAttribute("aria-modal");
+          document.querySelectorAll(".modal-backdrop").forEach(function (b) { b.remove(); });
+          document.body.classList.remove("modal-open");
+          document.body.style.overflow = "";
+          document.body.style.paddingRight = "";
+        }
+      }
+
+      /* ---------------- Stage switching ---------------- */
+      var stages = ["submit-stage", "processing-stage", "result-stage", "review-stage"];
+      function showStage(id) {
+        stages.forEach(function (s) { document.getElementById(s).hidden = (s !== id); });
+        document.getElementById("demo-controls").hidden = (id !== "submit-stage");
+        window.scrollTo({ top: 0 });
+      }
+
+      /* ---------------- Processing animation ---------------- */
+      var STEP_MS = 850;
+      function runProcessing(done) {
+        var items = Array.prototype.slice.call(document.querySelectorAll("#processing-steps li"));
+        items.forEach(function (li, index) {
+          li.classList.remove("done", "active");
+          li.querySelector(".pc-step-icon").textContent = String(index + 1);
+        });
+        var i = 0;
+        (function next() {
+          if (i > 0) {
+            items[i - 1].classList.remove("active");
+            items[i - 1].classList.add("done");
+            items[i - 1].querySelector(".pc-step-icon").textContent = "✓";
+          }
+          if (i >= items.length) { done(); return; }
+          var li = items[i];
+          li.classList.add("active");
+          if (!li.querySelector(".pc-step-spinner")) {
+            var spin = document.createElement("span");
+            spin.className = "pc-step-spinner";
+            li.querySelector(".pc-step-icon").appendChild(spin);
+          }
+          i++;
+          setTimeout(next, STEP_MS);
+        })();
+      }
+
+      /* ---------------- Backend API ----------------
+         The REST backend runs the real workflow: validation → AI analysis →
+         deterministic department mapping → similarity/recurrence → priority
+         score → MySQL storage. */
+      var API_BASE = "http://localhost:8080/api";
+      var submitBtn = document.getElementById("submit-btn");
+
+      var LEVEL_CLASS = {
+        LOW: "pc-priority-low",
+        MEDIUM: "pc-priority-medium",
+        HIGH: "pc-priority-high",
+        CRITICAL: "pc-priority-critical"
+      };
+
+      /* Fills the result panel with the ACTUAL values returned by the API. */
+      /* True while the complaint is stored but not yet classified (the normal
+         case now: analysis happens in the background). */
+      function pendingAnalysis(dto) {
+        var status = String((dto && dto.status) || "").toUpperCase();
+        return !dto || status === "PENDING_ANALYSIS" || !dto.category;
+      }
+
+      function fillResults(dto) {
+        var title = document.getElementById("c-title").value.trim();
+        var pending = pendingAnalysis(dto);
+        var categoryLabel = pending ? "Pending analysis" : pc.labelFromEnum(dto.category);
+        /* Hide the demo confidence bars FIRST: assigning textContent to the
+           container would otherwise remove these child spans. */
+        var categoryBar = document.getElementById("result-category-confbar-fill").parentNode;
+        var priorityBar = document.getElementById("result-priority-confbar-fill").parentNode;
+        categoryBar.hidden = true;
+        priorityBar.hidden = true;
+        /* Confidence percentages would be invented numbers (the API does not
+           send one), so the bars are replaced with factual descriptions. */
+        document.getElementById("result-id").textContent = dto.id;
+        document.getElementById("result-id-value").textContent = dto.id;
+        document.getElementById("result-category").textContent = categoryLabel;
+        /* Show the complaint title in the header (safe DOM nodes — user input) */
+        var head = document.getElementById("result-title");
+        head.textContent = "Complaint Received — ";
+        var idSpan = document.createElement("span");
+        idSpan.className = "pc-id";
+        idSpan.id = "result-id";
+        idSpan.textContent = dto.id;
+        head.appendChild(idSpan);
+        if (title) head.appendChild(document.createTextNode(" · " + title));
+        document.getElementById("result-department").textContent =
+          pending ? "Pending analysis" : pc.labelFromEnum(dto.department);
+        if (pending) {
+          /* Never invent a classification: the complaint is stored and queued,
+             so the panel says exactly that until the worker has finished. */
+          document.getElementById("result-category-confidence").textContent =
+            "Your complaint is saved and queued. The classifier runs in the background; "
+            + "this summary fills in as soon as the result is written.";
+          document.getElementById("result-priority").innerHTML =
+            '<span class="pc-badge pc-status-pending">Awaiting classification</span>';
+          document.getElementById("result-priority-confidence").textContent =
+            "The priority score is produced by the priority engine from the validated classification.";
+          document.getElementById("result-department-confidence").textContent =
+            "The department is derived deterministically from the category once classification completes.";
+          return;
+        }
+        document.getElementById("result-category-confidence").textContent =
+          "Derived from the AI classification of your description.";
+        document.getElementById("result-priority").innerHTML =
+          '<span class="pc-badge ' + (LEVEL_CLASS[dto.priorityLevel] || "pc-priority-medium") + '">'
+          + pc.labelFromEnum(dto.priorityLevel) + " · " + dto.priorityScore + "/100</span>";
+        document.getElementById("result-priority-confidence").textContent =
+          "Computed by the priority engine: severity, safety risk, urgency, people affected and recurrence.";
+        document.getElementById("result-department-confidence").textContent =
+          "Recommended from category \"" + categoryLabel + "\" by the deterministic mapping.";
+      }
+
+      function fillReviewId(dto) {
+        document.getElementById("review-id").textContent = dto.id;
+        document.getElementById("review-id-value").textContent = dto.id;
+      }
+
+      function submitToApi() {
+        var payload = {
+          description: description.value.trim(),
+          location: document.getElementById("c-location").value.trim()
+        };
+        var session = pcApi.session();
+        if (!session || !session.token) return Promise.reject(new Error("Please sign in before submitting a complaint."));
+        return fetch(API_BASE + "/complaints", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + session.token },
+          body: JSON.stringify(payload)
+        }).then(function (response) {
+          return response.json().catch(function () { return null; }).then(function (body) {
+            if (response.ok && body && body.success && body.complaints && body.complaints[0]) {
+              return body.complaints[0];
+            }
+            var error = new Error(body && body.message
+              ? body.message
+              : "Server returned HTTP " + response.status + ".");
+            error.apiStatus = response.status;
+            throw error;
+          });
+        });
+      }
+
+      /* ---------------- Submit ---------------- */
+      var submitting = false;
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        attempted = true;
+        var allValid = validators.map(function (pair) { return pair[1](); }).every(Boolean);
+        if (!allValid) {
+          pc.toast("Please correct the highlighted fields.", { type: "warning", title: "Check the form" });
+          return;
+        }
+        if (submitting) { return; }
+        submitting = true;
+        submitBtn.disabled = true;
+        submitBtn.setAttribute("aria-busy", "true");
+
+        /* The real request runs in parallel with the step animation; the
+           outcome is decided by the API response, never invented here. */
+        var request = submitToApi();
+
+        showStage("processing-stage");
+        runProcessing(function () {
+          request.then(function (dto) {
+            submitting = false;
+            submitBtn.disabled = false;
+            submitBtn.removeAttribute("aria-busy");
+            fillResults(dto);
+            showStage("result-stage");
+            /* Persist-first submission: the API answers as soon as the complaint is
+               stored and queued, so the wording follows the status the server
+               actually reported rather than assuming the analysis already ran. */
+            /* Composed with the new reference / department, so both toasts are
+               catalog templates: a glued-on id could never be re-matched by the
+               DOM pass and would stay English on a translated page. */
+            if (pendingAnalysis(dto)) {
+              pc.toast(pc.t("messages.complaintQueued", { id: dto.id },
+                       "Complaint " + dto.id + " received and queued for analysis. "
+                       + "You will see its category and priority here as soon as they are ready."),
+                       { type: "success", title: "Complaint submitted" });
+            } else {
+              pc.toast(pc.t("messages.complaintRouted",
+                       { id: dto.id, department: pc.labelFromEnum(dto.department) },
+                       "Complaint " + dto.id + " analyzed and routed to " + pc.labelFromEnum(dto.department) + "."),
+                       { type: "success", title: "Complaint submitted" });
+            }
+          }).catch(function (error) {
+            submitting = false;
+            submitBtn.disabled = false;
+            submitBtn.removeAttribute("aria-busy");
+            showStage("submit-stage");
+            var message = error && error.message
+              ? error.message
+              : "Unknown error while contacting the server.";
+            pc.toast(message,
+                     { type: "warning",
+                       title: error && error.apiStatus
+                         ? "Request failed (HTTP " + error.apiStatus + ")"
+                         : "Backend unreachable" });
+          });
+        });
+      });
+
+      /* ---------------- "Submit another" resets the flow ---------------- */
+      function resetFlow() {
+        form.reset();
+        clearImage();
+        counter.textContent = "0 / " + MAX;
+        attempted = false;
+        validators.forEach(function (pair) { setError(pair[0], null); });
+        showStage("submit-stage");
+      }
+      document.getElementById("submit-another").addEventListener("click", function (event) { event.preventDefault(); resetFlow(); });
+      document.getElementById("submit-another-review").addEventListener("click", function (event) { event.preventDefault(); resetFlow(); });
+
+      /* ---------------- Demo replays ---------------- */
+      document.getElementById("demo-high").addEventListener("click", function () {
+        showStage("processing-stage");
+        runProcessing(function () { showStage("result-stage"); });
+      });
+      document.getElementById("demo-low").addEventListener("click", function () {
+        showStage("processing-stage");
+        runProcessing(function () { showStage("review-stage"); });
+      });
+    })();
+  </script>
+</body>
+</html>

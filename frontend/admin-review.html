@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review Required — Admin — Public Complaint Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    .pc-review-item { border: 1px solid var(--pc-border); border-radius: var(--pc-radius-lg);
+      background: var(--pc-surface); box-shadow: var(--pc-shadow); padding: 1.1rem; }
+    .pc-review-item + .pc-review-item { margin-top: 1rem; }
+    .pc-review-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem 1.25rem; }
+    .pc-review-key { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--pc-text-muted); }
+    .pc-review-value { font-size: .92rem; font-weight: 600; margin-top: .1rem; }
+    .pc-confbar { height: .35rem; border-radius: 999px; background: var(--pc-body-bg); overflow: hidden; margin-top: .25rem; }
+    .pc-confbar span { display: block; height: 100%; border-radius: 999px; background: var(--pc-warning); }
+  </style>
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="admin">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="pc-navbar navbar navbar-expand-lg" aria-label="Main">
+    <div class="container-fluid">
+      <button class="btn pc-btn pc-btn-ghost text-white d-lg-none" type="button"
+              data-pc-sidebar-toggle aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
+      <a class="navbar-brand d-flex align-items-center" href="admin-dashboard.html">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="pc-role-chip" data-pc-role-chip>Super Admin</span>
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white position-relative" type="button"
+                  data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                  id="pc-notif-bell" aria-label="Notifications">
+            🔔
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="nav-unread-count" hidden>0</span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-0 pc-notif-menu">
+            <h6 class="dropdown-header">Notifications</h6>
+            <ul class="list-unstyled mb-0" id="nav-notification-list"></ul>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item text-center pc-meta" type="button" id="nav-mark-all-read">Mark all as read</button>
+            <a class="dropdown-item text-center pc-meta" href="admin-notifications.html">View all notifications</a>
+          </div>
+        </div>
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="pc-brand-glyph" aria-hidden="true" id="pc-user-initials">SV</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header pc-user-name">S. Verma · Super Admin</h6></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="admin-login.html">Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="pc-app-shell">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="pc-sidebar" aria-label="Admin navigation">
+      <nav class="pc-sidebar-nav">
+        <div class="pc-sidebar-label">Administration</div>
+        <a class="pc-sidebar-link" href="admin-dashboard.html">
+          <span class="pc-sidebar-glyph">▦</span> Dashboard</a>
+        <a class="pc-sidebar-link" href="admin-complaints.html">
+          <span class="pc-sidebar-glyph">☰</span> All Complaints</a>
+        <a class="pc-sidebar-link" href="admin-issues.html">
+          <span class="pc-sidebar-glyph">🔗</span> Shared Issues</a>
+        <a class="pc-sidebar-link active" href="admin-review.html" aria-current="page">
+          <span class="pc-sidebar-glyph">👁</span> Review Required</a>
+        <a class="pc-sidebar-link" href="admin-departments.html">
+          <span class="pc-sidebar-glyph">🏢</span> Departments</a>
+        <a class="pc-sidebar-link" href="admin-users.html">
+          <span class="pc-sidebar-glyph">👥</span> Department Users</a>
+        <a class="pc-sidebar-link" href="admin-analytics.html">
+          <span class="pc-sidebar-glyph">📈</span> Analytics</a>
+        <a class="pc-sidebar-link" href="admin-notifications.html">
+          <span class="pc-sidebar-glyph">🔔</span> Notifications
+          <span class="pc-badge pc-badge-neutral ms-auto" id="sidebar-unread" hidden>0 new</span></a>
+        <div class="pc-sidebar-label">Account</div>
+        <a class="pc-sidebar-link" href="admin-login.html">
+          <span class="pc-sidebar-glyph">⎋</span> Sign out</a>
+      </nav>
+      <div class="pc-sidebar-footer">Admin Portal · live system data</div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="pc-app-main" id="main-content">
+      <header class="pc-page-header">
+        <h1>Review Required</h1>
+        <p>Complaints flagged for classification review (status “Review Required”). Correct the category
+           and priority, or reject the complaint — the responsible department follows the corrected category.</p>
+      </header>
+
+      <section aria-live="polite" id="review-list"></section>
+    </main>
+  </div>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth-api.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      /* Live review queue: complaints stored with status REVIEW_REQUIRED
+         (admin sees every department). Drawn from the REST API — the
+         database is the only source of the queue's contents. */
+      var queue = [];
+      var loading = true;
+      var CATEGORIES = ["Road", "Water", "Electricity", "Streetlight", "Waste",
+                        "Drainage", "Traffic", "Public Safety", "Park", "Other"];
+
+      function load() {
+        pcApi.complaints({}).then(function (rows) {
+          queue = (rows || []).filter(function (c) {
+            return String(c.status || "").toUpperCase() === "REVIEW_REQUIRED";
+          });
+          loading = false;
+          render();
+        }).catch(function (e) {
+          loading = false;
+          pc.toast(e.message, { type: "danger", title: "Unable to load the review queue" });
+          render();
+        });
+      }
+
+      var host = document.getElementById("review-list");
+
+      function confBar(conf) {
+        var wrap = document.createElement("div");
+        wrap.innerHTML = '<div class="pc-confbar" aria-hidden="true"><span style="width:' + conf + '%"></span></div>';
+        return wrap.firstChild;
+      }
+
+      function render() {
+        host.innerHTML = "";
+        var remaining = queue;
+
+        var header = document.createElement("div");
+        header.className = "pc-alert pc-alert-warning mb-3" + (remaining.length || loading ? "" : " pc-alert-success");
+        header.setAttribute("role", "status");
+        if (loading) {
+          header.innerHTML = "<div><strong>Loading review queue…</strong></div>";
+          host.appendChild(header);
+          return;
+        }
+        /* Composed with a count, so the sentence is a catalog template (the DOM
+           pass can only re-match an exact source string, never a number glued
+           to one). The fixed follow-up sentence is written once in the source
+           markup shape and resolved through the same catalog. */
+        var waiting = pc.t(remaining.length === 1 ? "admin.reviewWaitingOne" : "admin.reviewWaitingMany",
+          { count: remaining.length },
+          remaining.length + (remaining.length === 1 ? " complaint" : " complaints") + " waiting for review.");
+        header.innerHTML = remaining.length
+          ? '<div><strong>' + pc.escapeHtml(waiting) + '</strong>' +
+            pc.escapeHtml(pc.i18n.txt("Correct the category and priority below — the responsible department follows the corrected category.")) + '</div>'
+          : '<div><strong>' + pc.escapeHtml(pc.t("admin.reviewCleared", null, "Review queue cleared.")) + '</strong>' +
+            pc.escapeHtml(pc.t("admin.reviewNothingFlagged", null, "No complaints are currently flagged “Review Required”.")) + '</div>';
+        host.appendChild(header);
+
+        if (!remaining.length) { return; }
+
+        remaining.forEach(function (c) {
+          var item = document.createElement("article");
+          item.className = "pc-review-item";
+          item.setAttribute("aria-label", pc.t("admin.reviewComplaintAria", { id: c.id }, "Review complaint " + c.id));
+
+          var info = document.createElement("div");
+          info.className = "pc-review-grid mb-3";
+          info.innerHTML =
+            '<div><div class="pc-review-key">Complaint</div>' +
+              '<div class="pc-review-value"><span class="pc-id">' + pc.escapeHtml(c.id) + '</span> · ' +
+              pc.escapeHtml(pc.formatDate(String(c.createdAt || "").slice(0, 10))) + '</div></div>' +
+            '<div><div class="pc-review-key">Location</div>' +
+              '<div class="pc-review-value">' + pc.escapeHtml(c.location || "-") + '</div></div>' +
+            '<div><div class="pc-review-key">AI category guess</div>' +
+              '<div class="pc-review-value">' + pc.escapeHtml(pc.labelize(c.category || "Not analyzed")) +
+              /* The department arrives as the internal token (WATER_DEPARTMENT);
+                 it is shown through the catalog label, never raw. */
+              ' · ' + pc.escapeHtml(c.department
+                ? pc.deptLabel(c.department)
+                : pc.t("department.pending", null, "Pending")) + '</div></div>' +
+            '<div><div class="pc-review-key">Priority score</div>' +
+              '<div class="pc-review-value">' +
+              (c.priorityScore == null ? "-" : pc.escapeHtml(String(c.priorityScore)) + " / 100") +
+              (c.priorityLevel ? ' · ' + pc.escapeHtml(pc.labelize(String(c.priorityLevel))) : "") +
+              '</div></div>';
+          if (c.priorityScore != null) {
+            info.querySelector(".pc-review-grid > div:last-child").appendChild(confBar(c.priorityScore));
+          }
+          item.appendChild(info);
+
+          var description = document.createElement("p");
+          description.className = "pc-meta mb-3";
+          description.textContent = c.description;
+          item.appendChild(description);
+
+          /* The stored review reason is separate from the heading/description:
+             it explains why a human is looking at this report. */
+          if (c.reviewReason) {
+            var reason = document.createElement("p");
+            reason.className = "pc-meta mb-3";
+            reason.innerHTML = '<strong>Review reason:</strong> ' + pc.escapeHtml(c.reviewReason);
+            item.appendChild(reason);
+          }
+
+          /* Corrections */
+          var controls = document.createElement("div");
+          controls.className = "row g-2 align-items-end";
+
+          function selectCol(labelText, id, options, selected) {
+            var col = document.createElement("div");
+            col.className = "col-12 col-md-4";
+            col.innerHTML = '<label class="form-label" for="' + id + '">' + labelText + '</label>';
+            var select = document.createElement("select");
+            select.className = "form-select form-select-sm";
+            select.id = id;
+            options.forEach(function (optValue) {
+              var opt = document.createElement("option");
+              opt.value = optValue;
+              opt.textContent = optValue;
+              /* Stored tokens are uppercase (WATER) while the option list is
+                 display-cased (Water) — compare case-insensitively. */
+              if (String(optValue).toLowerCase() === String(selected).toLowerCase()) { opt.selected = true; }
+              select.appendChild(opt);
+            });
+            col.appendChild(select);
+            return col;
+          }
+
+          controls.appendChild(selectCol("Correct category", "cat-" + c.id, CATEGORIES,
+            String(c.category || "")));
+          controls.appendChild(selectCol("Correct priority", "pri-" + c.id,
+            ["critical", "high", "medium", "low"], String(c.priorityLevel || "medium").toLowerCase()));
+
+          var actionsCol = document.createElement("div");
+          actionsCol.className = "col-12 col-md-4 d-flex gap-2";
+          var submit = document.createElement("button");
+          submit.className = "pc-btn pc-btn-primary pc-btn-sm flex-fill";
+          submit.type = "button";
+          submit.textContent = "Apply correction";
+          submit.setAttribute("aria-label", pc.t("admin.applyCorrectionAria", { id: c.id }, "Apply correction for complaint " + c.id));
+          var reject = document.createElement("button");
+          reject.className = "pc-btn pc-btn-danger pc-btn-sm";
+          reject.type = "button";
+          reject.textContent = "Reject";
+          reject.setAttribute("aria-label", pc.t("admin.rejectComplaintAria", { id: c.id }, "Reject complaint " + c.id));
+          actionsCol.appendChild(submit); actionsCol.appendChild(reject);
+          controls.appendChild(actionsCol);
+
+          item.appendChild(controls);
+
+          submit.addEventListener("click", function () {
+            var category = document.getElementById("cat-" + c.id).value;
+            var priority = document.getElementById("pri-" + c.id).value;
+            submit.disabled = true;
+            /* Confirm the reviewed classification: the stored category and
+               priority are corrected and the complaint leaves the queue with
+               status ANALYZED, re-routed to the department of its category. */
+            pcApi.updateComplaint(c.id, { category: category, priority: priority, status: "ANALYZED" })
+              .then(function () {
+                pc.toast(pc.t("admin.correctedToast",
+                           { id: c.id, category: pc.labelize(category), priority: pc.labelize(priority) },
+                           c.id + " corrected: category “" + category + "”, priority " +
+                           pc.labelize(priority) + ". The complaint is re-routed to the department of the corrected category."),
+                           { type: "success", title: "Correction applied" });
+                load();
+              })
+              .catch(function (e) {
+                submit.disabled = false;
+                pc.toast(e.message, { type: "danger", title: "Correction failed" });
+              });
+          });
+          reject.addEventListener("click", function () {
+            reject.disabled = true;
+            pcApi.updateComplaint(c.id, { status: "REJECTED",
+                                          remark: "Rejected during classification review." })
+              .then(function () {
+                pc.toast(c.id + " rejected. The citizen is notified in their portal.",
+                         { type: "danger", title: "Rejected" });
+                load();
+              })
+              .catch(function (e) {
+                reject.disabled = false;
+                pc.toast(e.message, { type: "danger", title: "Rejection failed" });
+              });
+          });
+
+          host.appendChild(item);
+        });
+      }
+
+      render();
+      load();
+
+      /* The header sentence and the action aria-labels are composed with a
+         count / a complaint id, so the DOM pass cannot re-match them. This
+         re-renders them once the catalogs are ready (first paint happens
+         before they load) and again on every language change. */
+      pc.i18n.onLangChange(render);
+    })();
+  </script>
+  <script src="js/auth-guard.js"></script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+-- ============================================================================
+-- 04_triggers_and_procedures.sql
+-- ---------------------------------------------------------------------------
+-- Run FOURTH (optional — file is intentionally near-empty).
+--
+-- VERIFIED on the live server (2026-10-04): the application databases
+-- citizen_portal, staff_portal, app_data (and the legacy public_complaint)
+-- contain NO triggers, NO stored procedures, NO stored functions, NO views
+-- and NO scheduled events. All logic lives in the Java backend
+-- (Spring Boot, spring.jpa.hibernate.ddl-auto=none — the database schema is
+-- owned by these SQL scripts).
+--
+-- Verification queries used (return zero rows on the live server):
+--
+--   SELECT TRIGGER_SCHEMA, TRIGGER_NAME
+--     FROM information_schema.TRIGGERS
+--    WHERE TRIGGER_SCHEMA IN ('citizen_portal','staff_portal','app_data','public_complaint');
+--
+--   SELECT ROUTINE_SCHEMA, ROUTINE_NAME, ROUTINE_TYPE
+--     FROM information_schema.ROUTINES
+--    WHERE ROUTINE_SCHEMA IN ('citizen_portal','staff_portal','app_data','public_complaint');
+--
+--   SELECT TABLE_SCHEMA, TABLE_NAME
+--     FROM information_schema.VIEWS
+--    WHERE TABLE_SCHEMA IN ('citizen_portal','staff_portal','app_data','public_complaint');
+--
+--   SELECT EVENT_SCHEMA, EVENT_NAME
+--     FROM information_schema.EVENTS
+--    WHERE EVENT_SCHEMA IN ('citizen_portal','staff_portal','app_data','public_complaint');
+--
+-- Nothing to create — file kept so the execution order is complete and the
+-- absence of server-side logic is explicitly documented.
+-- ============================================================================
+-- (no statements)

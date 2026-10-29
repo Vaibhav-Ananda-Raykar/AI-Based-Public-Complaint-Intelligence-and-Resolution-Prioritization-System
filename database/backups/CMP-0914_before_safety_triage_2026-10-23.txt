@@ -1,0 +1,4 @@
+id	description	category	problem_type	severity	urgency	safety_risk	affected_people	department	summary	priority_score	priority_level	status	issue_group_id	analyzed_at	safety_override	review_reason
+CMP-0914	the river road bridge pillar is got huge crack due to its time stamp is over. if it fall during traffic down then it will make huge problem.	OTHER	GENERAL_ISSUE	4	LOW	LOW	0	GENERAL_ADMINISTRATION	Complaint recorded; details require manual review.	12	LOW	ANALYZED	ISS-0613	2026-10-22 19:41:29	NULL	NULL
+complaint_id	status	attempts	max_attempts	last_error
+CMP-0914	COMPLETED	1	3	NULL

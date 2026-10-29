@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analytics — Admin — Public Complaint Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    /* Page-scoped chart styles — plain CSS bars, no chart library */
+    .pc-chart { display: flex; flex-direction: column; gap: .6rem; }
+    .pc-chart-row { display: grid; grid-template-columns: 9.5rem 1fr 2.5rem; align-items: center; gap: .75rem; }
+    .pc-chart-label { font-size: .82rem; color: var(--pc-text); text-align: right; }
+    .pc-chart-track { height: 1.15rem; border-radius: var(--pc-radius); background: var(--pc-body-bg); overflow: hidden; }
+    .pc-chart-bar { height: 100%; border-radius: var(--pc-radius); background: var(--pc-primary); min-width: .15rem; }
+    .pc-chart-bar.warning { background: var(--pc-warning); }
+    /* `-ink`: the chart bar is a data mark with no label on it, so it takes the
+       bright semantic red on dark while staying #b91c1c in light mode. */
+    .pc-chart-bar.danger { background: var(--pc-danger-ink); }
+    .pc-chart-bar.success { background: var(--pc-success); }
+    .pc-chart-value { font-size: .82rem; font-weight: 600; text-align: right; }
+
+    .pc-kpi-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .75rem; }
+    .pc-kpi { text-align: center; padding: .8rem .5rem; border: 1px solid var(--pc-border); border-radius: var(--pc-radius-lg); background: var(--pc-surface); }
+    .pc-kpi-value { font-size: 1.35rem; font-weight: 700; }
+    .pc-kpi-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--pc-text-muted); }
+
+    @media (max-width: 575.98px) {
+      .pc-chart-row { grid-template-columns: 6.5rem 1fr 2.2rem; }
+      .pc-chart-label { font-size: .74rem; }
+    }
+  </style>
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="admin">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="pc-navbar navbar navbar-expand-lg" aria-label="Main">
+    <div class="container-fluid">
+      <button class="btn pc-btn pc-btn-ghost text-white d-lg-none" type="button"
+              data-pc-sidebar-toggle aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
+      <a class="navbar-brand d-flex align-items-center" href="admin-dashboard.html">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="pc-role-chip" data-pc-role-chip>Super Admin</span>
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white position-relative" type="button"
+                  data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                  id="pc-notif-bell" aria-label="Notifications">
+            🔔
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="nav-unread-count" hidden>0</span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-0 pc-notif-menu">
+            <h6 class="dropdown-header">Notifications</h6>
+            <ul class="list-unstyled mb-0" id="nav-notification-list"></ul>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item text-center pc-meta" type="button" id="nav-mark-all-read">Mark all as read</button>
+            <a class="dropdown-item text-center pc-meta" href="admin-notifications.html">View all notifications</a>
+          </div>
+        </div>
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="pc-brand-glyph" aria-hidden="true" id="pc-user-initials">SV</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header pc-user-name">S. Verma · Super Admin</h6></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="admin-login.html">Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="pc-app-shell">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="pc-sidebar" aria-label="Admin navigation">
+      <nav class="pc-sidebar-nav">
+        <div class="pc-sidebar-label">Administration</div>
+        <a class="pc-sidebar-link" href="admin-dashboard.html">
+          <span class="pc-sidebar-glyph">▦</span> Dashboard</a>
+        <a class="pc-sidebar-link" href="admin-complaints.html">
+          <span class="pc-sidebar-glyph">☰</span> All Complaints</a>
+        <a class="pc-sidebar-link" href="admin-issues.html">
+          <span class="pc-sidebar-glyph">🔗</span> Shared Issues</a>
+        <a class="pc-sidebar-link" href="admin-review.html">
+          <span class="pc-sidebar-glyph">👁</span> Review Required</a>
+        <a class="pc-sidebar-link" href="admin-departments.html">
+          <span class="pc-sidebar-glyph">🏢</span> Departments</a>
+        <a class="pc-sidebar-link" href="admin-users.html">
+          <span class="pc-sidebar-glyph">👥</span> Department Users</a>
+        <a class="pc-sidebar-link active" href="admin-analytics.html" aria-current="page">
+          <span class="pc-sidebar-glyph">📈</span> Analytics</a>
+        <a class="pc-sidebar-link" href="admin-notifications.html">
+          <span class="pc-sidebar-glyph">🔔</span> Notifications
+          <span class="pc-badge pc-badge-neutral ms-auto" id="sidebar-unread" hidden>0 new</span></a>
+        <div class="pc-sidebar-label">Account</div>
+        <a class="pc-sidebar-link" href="admin-login.html">
+          <span class="pc-sidebar-glyph">⎋</span> Sign out</a>
+      </nav>
+      <div class="pc-sidebar-footer">Admin Portal · live system data</div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="pc-app-main" id="main-content">
+      <header class="pc-page-header">
+        <h1>Analytics</h1>
+        <p>Simple system-wide views over the sample data — no heavy charting, just bars and numbers.</p>
+      </header>
+
+      <!-- ===================== KPI STRIP ===================== -->
+      <section class="pc-kpi-strip mb-4" id="kpi-strip" aria-label="Key figures"></section>
+
+      <div class="row g-4">
+        <div class="col-12 col-lg-6">
+
+          <!-- ===================== BY DEPARTMENT ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="chart-dept-title">
+            <div class="pc-card-header"><span id="chart-dept-title">Complaints by Department</span></div>
+            <div class="pc-card-body">
+              <div class="pc-chart" id="chart-department"></div>
+              <p class="pc-meta mt-3 mb-0">Portal group names: Road, Water, Sanitation, Electricity, Traffic, Drainage.</p>
+            </div>
+          </section>
+
+          <!-- ===================== BY PRIORITY ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="chart-pri-title">
+            <div class="pc-card-header"><span id="chart-pri-title">Open Complaints by Priority</span></div>
+            <div class="pc-card-body">
+              <div class="pc-chart" id="chart-priority"></div>
+            </div>
+          </section>
+
+        </div>
+        <div class="col-12 col-lg-6">
+
+          <!-- ===================== BY STATUS ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="chart-status-title">
+            <div class="pc-card-header"><span id="chart-status-title">Complaints by Status</span></div>
+            <div class="pc-card-body">
+              <div class="pc-chart" id="chart-status"></div>
+            </div>
+          </section>
+
+          <!-- ===================== AI CONFIDENCE ===================== -->
+          <section class="pc-card" aria-labelledby="chart-ai-title">
+            <div class="pc-card-header"><span id="chart-ai-title">AI Classification Confidence</span></div>
+            <div class="pc-card-body">
+              <div class="pc-chart" id="chart-ai"></div>
+              <p class="pc-meta mt-3 mb-0">Complaints below 60% category confidence are routed to the review queue.</p>
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+      <p class="pc-meta mt-4">Scope: every figure is computed from the live
+        <code>app_data.complaints</code> rows returned by the REST API.</p>
+    </main>
+  </div>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth-api.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      /* Every figure on this page is computed from the complaint rows the REST
+         API returns — the same authoritative app_data.complaints rows every
+         other portal reads. Nothing here comes from sample data; when the API
+         is unavailable the page says so instead of inventing numbers. */
+      var all = [];
+
+      function mapRow(c) {
+        return {
+          id: c.id,
+          status: String(c.status || "").toLowerCase(),
+          department: c.department || null,
+          priority: c.priorityLevel ? c.priorityLevel.toLowerCase() : null,
+          category: c.category || null,
+          relatedCount: Number(c.relatedCount || 0),
+          createdAt: c.createdAt
+        };
+      }
+
+      function renderAll() {
+      /* ---------- KPI strip ---------- */
+      var resolved = all.filter(function (c) { return c.status === "resolved" || c.status === "closed"; }).length;
+      var review = all.filter(function (c) { return c.status === "review_required"; }).length;
+      var recurring = all.filter(function (c) { return c.relatedCount > 0; }).length;
+      var kpis = [
+        { label: "Total", value: all.length },
+        { label: "Resolved", value: resolved },
+        { label: "Resolution rate", value: (all.length ? Math.round(resolved / all.length * 100) : 0) + "%" },
+        { label: "Review queue", value: review },
+        { label: "With related reports", value: recurring }
+      ];
+      var strip = document.getElementById("kpi-strip");
+      strip.innerHTML = "";
+      kpis.forEach(function (k) {
+        var div = document.createElement("div");
+        div.className = "pc-kpi";
+        div.innerHTML = '<div class="pc-kpi-value">' + k.value + '</div>' +
+                        '<div class="pc-kpi-label">' + k.label + '</div>';
+        strip.appendChild(div);
+      });
+
+      /* ---------- Generic bar chart ---------- */
+      function barChart(containerId, entries, options) {
+        var host = document.getElementById(containerId);
+        host.innerHTML = "";
+        var max = Math.max.apply(null, entries.map(function (e) { return e.value; }).concat([1]));
+        entries.forEach(function (e) {
+          var row = document.createElement("div");
+          row.className = "pc-chart-row";
+          var label = document.createElement("div");
+          label.className = "pc-chart-label";
+          label.textContent = e.label;
+          var track = document.createElement("div");
+          track.className = "pc-chart-track";
+          var bar = document.createElement("div");
+          bar.className = "pc-chart-bar" + (e.tone ? " " + e.tone : "");
+          bar.style.width = Math.round(e.value / max * 100) + "%";
+          track.appendChild(bar);
+          var value = document.createElement("div");
+          value.className = "pc-chart-value";
+          value.textContent = e.value;
+          row.appendChild(label); row.appendChild(track); row.appendChild(value);
+          host.appendChild(row);
+        });
+      }
+
+      /* ---------- By department (canonical tokens the backend stores) ---------- */
+      var DEPTS = [
+        { label: "Road", code: "ROAD_DEPARTMENT" },
+        { label: "Water", code: "WATER_DEPARTMENT" },
+        { label: "Waste", code: "WASTE_DEPARTMENT" },
+        { label: "Electrical", code: "ELECTRICAL_DEPARTMENT" },
+        { label: "Drainage", code: "DRAINAGE_DEPARTMENT" },
+        { label: "Traffic", code: "TRAFFIC_DEPARTMENT" },
+        { label: "Public Safety", code: "PUBLIC_SAFETY_DEPARTMENT" },
+        { label: "Parks", code: "PARK_DEPARTMENT" },
+        { label: "General", code: "GENERAL_ADMINISTRATION" }
+      ];
+      barChart("chart-department", DEPTS.map(function (d) {
+        return { label: d.label,
+                 value: all.filter(function (c) { return c.department === d.code; }).length };
+      }));
+
+      /* ---------- Open by priority ---------- */
+      var open = all.filter(function (c) {
+        return ["resolved", "closed", "rejected"].indexOf(c.status) < 0;
+      });
+      barChart("chart-priority", [
+        { label: "Critical", value: open.filter(function (c) { return c.priority === "critical"; }).length, tone: "danger" },
+        { label: "High", value: open.filter(function (c) { return c.priority === "high"; }).length, tone: "warning" },
+        { label: "Medium", value: open.filter(function (c) { return c.priority === "medium"; }).length },
+        { label: "Low", value: open.filter(function (c) { return c.priority === "low"; }).length, tone: "success" },
+        { label: "No priority yet", value: open.filter(function (c) { return !c.priority; }).length }
+      ]);
+
+      /* ---------- By status ---------- */
+      var STATUS_ORDER = [
+        ["submitted", "Submitted"], ["open", "Open"], ["analyzed", "AI Analyzed"],
+        ["assigned", "Assigned"],
+        ["under_review", "Under Review"], ["in_progress", "In Progress"],
+        ["resolved", "Resolved"], ["closed", "Closed"], ["rejected", "Rejected"],
+        ["review_required", "Review Required"]
+      ];
+      barChart("chart-status", STATUS_ORDER.map(function (pair) {
+        return { label: pair[1],
+                 value: all.filter(function (c) { return c.status === pair[0]; }).length };
+      }));
+
+      /* ---------- By category (the AI category stored on each row) ---------- */
+      var CATEGORY_ORDER = ["ROAD", "WATER", "ELECTRICITY", "STREETLIGHT", "WASTE",
+                            "DRAINAGE", "TRAFFIC", "PUBLIC_SAFETY", "PARK", "OTHER"];
+      var categoryEntries = CATEGORY_ORDER.map(function (code) {
+        /* The token is what the backend stores; the chart shows the label the
+           catalog defines for it, never the raw token. */
+        return { label: pc.i18n.label("category", code),
+                 value: all.filter(function (c) { return c.category === code; }).length };
+      });
+      var uncategorized = all.filter(function (c) { return !c.category; }).length;
+      if (uncategorized) {
+        categoryEntries.push({ label: pc.i18n.label("category", "notAnalyzed"),
+                               value: uncategorized, tone: "warning" });
+      }
+      barChart("chart-ai", categoryEntries);
+      }
+
+      /* Chart axis labels and KPI captions are built from catalog labels, so
+         render once the catalogs are ready — a first paint before they load
+         bakes in the fallback for anything the DOM pass cannot re-match — and
+         again on every language change. */
+      if (pc.i18n && pc.i18n.onLangChange) { pc.i18n.onLangChange(renderAll); }
+
+      /* Live load: real rows from GET /api/complaints, then re-render. */
+      pcApi.complaints({}).then(function (rows) {
+        all = rows.map(mapRow);
+        renderAll();
+      }).catch(function (error) {
+        document.getElementById("kpi-strip").innerHTML =
+          '<div class="pc-kpi"><div class="pc-kpi-value">—</div>' +
+          '<div class="pc-kpi-label">' + pc.escapeHtml(error.message || "Unable to load analytics") + '</div></div>';
+        pc.toast(error.message, { type: "danger", title: "Unable to load analytics" });
+      });
+    })();
+  </script>
+  <script src="js/auth-guard.js"></script>
+</body>
+</html>

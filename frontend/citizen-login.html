@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Citizen Login — Public Complaint Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <link rel="stylesheet" href="css/auth-pages.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="citizen">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <nav class="pc-navbar navbar" aria-label="Main">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center" href="landing.html">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+      <span class="pc-role-chip" data-pc-role-chip>Citizen</span>
+    </div>
+  </nav>
+
+  <main class="pc-auth-wrap" id="main-content">
+    <div class="pc-auth-card pc-card">
+      <div class="pc-card-body">
+        <h1 class="pc-auth-title">Citizen Login</h1>
+        <p class="pc-auth-sub">Sign in to submit complaints and track their progress.</p>
+
+        <div class="pc-alert pc-alert-info" id="auth-notice" hidden role="status">
+          <span id="auth-notice-text"></span>
+        </div>
+
+        <div class="pc-demo-hint">
+          <strong>No account yet?</strong> <a href="citizen-register.html">Register in under a minute</a> —
+          credentials are verified against active accounts in the database.
+        </div>
+
+        <form id="login-form" class="pc-form" novalidate>
+          <div class="pc-field">
+            <label class="form-label required" for="login-identity">Email or mobile number</label>
+            <input class="form-control" id="login-identity" name="identity" type="text"
+                   autocomplete="username" placeholder="name@example.com or 9876543210"
+                   data-pc-validate="required">
+            <div class="pc-error" hidden></div>
+          </div>
+
+          <div class="pc-field">
+            <label class="form-label required" for="login-password">Password</label>
+            <div class="pc-password-wrap">
+              <input class="form-control" id="login-password" name="password" type="password"
+                     autocomplete="current-password" placeholder="Your password"
+                     data-pc-validate="required">
+              <button class="pc-password-toggle" type="button" id="toggle-password"
+                      aria-label="Show password">👁</button>
+            </div>
+            <div class="pc-error" hidden></div>
+          </div>
+
+          <div class="pc-auth-options">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="remember-me">
+              <label class="form-check-label" for="remember-me">Remember me</label>
+            </div>
+            <a href="citizen-forgot-password.html">Forgot password?</a>
+          </div>
+
+          <button class="pc-btn pc-btn-primary w-100" type="submit" id="login-submit">Login</button>
+        </form>
+
+        <div class="pc-auth-divider">New to the portal?</div>
+        <a class="pc-btn pc-btn-outline w-100" href="citizen-register.html">Create a citizen account</a>
+        <a class="d-block text-center mt-3 pc-meta" href="landing.html">← Back to home</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth-validation.js"></script>
+  <script src="js/auth-api.js"></script>
+  <script>
+      (function () {
+        var msg = null;
+        try { msg = sessionStorage.getItem("pc.auth_notice"); sessionStorage.removeItem("pc.auth_notice"); } catch (e) { /* ignore */ }
+        if (!msg) return;
+        var box = document.getElementById("auth-notice");
+        if (!box) return;
+        document.getElementById("auth-notice-text").textContent = msg;
+        box.hidden = false;
+      })();
+  </script>
+  <script>
+    /* Citizen login: validate fields, authenticate through the REST API, then open the portal. */
+    (function () {
+      "use strict";
+
+      var form = document.getElementById("login-form");
+      var submit = document.getElementById("login-submit");
+
+      /* Password visibility toggle */
+      var password = document.getElementById("login-password");
+      var toggle = document.getElementById("toggle-password");
+      toggle.addEventListener("click", function () {
+        var show = password.type === "password";
+        password.type = show ? "text" : "password";
+        toggle.textContent = show ? "🙈" : "👁";
+        toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      });
+
+      pcAuth.attachLiveValidation(form);
+
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault(); form.setAttribute("data-pc-attempted", "true");
+        if (!pcAuth.validateForm(form)) return;
+        var identity = document.getElementById("login-identity").value.trim();
+        var pass = document.getElementById("login-password").value;
+        pcAuth.setLoading(submit,true,"Signing in…");
+        try {
+          var user = await pcApi.login(identity,pass);
+          if (user.role !== "CITIZEN") { await pcApi.logout(); throw new Error("This account does not belong to the selected portal."); }
+          pc.toast("Welcome back, " + user.fullName + ".",{type:"success",title:"Login successful"});
+          setTimeout(function(){window.location.href="citizen-dashboard.html";},500);
+        } catch(e) { pc.toast(e.message,{type:"danger",title:"Login failed"}); }
+        finally { pcAuth.setLoading(submit,false); }
+      });;
+    })();
+  </script>
+</body>
+</html>

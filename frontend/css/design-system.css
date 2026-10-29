@@ -1,0 +1,1526 @@
+/* =====================================================================
+   AI-Based Public Complaint Intelligence and Resolution Prioritization
+   Design System — v1.0
+   ---------------------------------------------------------------------
+   Loads AFTER bootstrap.min.css. Plain CSS only (no build step).
+   Sections: 1 Tokens · 2 Base · 3 Layout (navbar/sidebar) · 4 Buttons
+             5 Cards · 6 Forms · 7 Tables · 8 Badges · 9 Alerts/toasts
+             10 Modals · 11 Timeline · 12 Pagination · 13 Empty/loading
+             14 Utilities · 15 Responsive
+   ===================================================================== */
+
+/* ------------------------------------------------------------------
+   1. DESIGN TOKENS
+   Never hardcode these values in pages; use the CSS variables.
+------------------------------------------------------------------ */
+:root {
+  /* Brand */
+  --pc-primary: #14532d;          /* deep government green */
+  --pc-primary-strong: #0f3d22;
+  --pc-primary-soft: #e7f2ec;     /* tint for selected/active surfaces */
+  --pc-primary-contrast: #ffffff;
+
+  /* Neutral palette */
+  --pc-body-bg: #f4f6f8;
+  --pc-surface: #ffffff;
+  --pc-border: #d7dde3;
+  --pc-border-strong: #b9c2cb;
+  --pc-text: #1f2937;
+  --pc-text-muted: #5b6672;
+  --pc-text-faint: #8a939e;
+
+  /* Surfaces one step above a card: hover fills, input wells, nested panels. The dark theme
+     re-points all of these per portal, so every portal has its own depth
+     ladder instead of sharing one neutral gray. */
+  --pc-surface-2: #f8fafc;     /* elevated surface (above a card) */
+  --pc-sidebar-bg: #ffffff;    /* sidebar chrome, its own surface */
+  --pc-hover-bg: #f4f6f8;      /* row / nav-link / button hover fill */
+  --pc-input-bg: #ffffff;      /* form-control + form-select wells */
+
+  /* Feedback tints and the ink used for tinted text. The solid `--pc-*`
+     tokens above stay the button/toast shades; these are the soft pair. */
+  --pc-success-soft: #e9f7ee;
+  --pc-info-soft: #e6f3fa;
+  --pc-danger-ink: #b91c1c;
+
+  /* Status colors (badges, timeline dots) */
+  --pc-status-submitted: #6b7280;
+  --pc-status-pending: #0f766e;
+  --pc-status-analyzed: #6366f1;
+  --pc-status-assigned: #0e7490;
+  --pc-status-review: var(--pc-medium);
+  --pc-status-inprogress: #2563eb;
+  --pc-status-resolved: var(--pc-resolved);
+  --pc-status-closed: #475569;
+  --pc-status-rejected: var(--pc-critical);
+  --pc-status-reviewrequired: #9333ea;
+
+  /* Shared semantic ramp — the single source for priority AND status, so one
+     color never means two different things (and the dark theme can re-point
+     the whole set in one place). */
+  --pc-critical: #b91c1c;
+  --pc-high: #c2410c;
+  --pc-medium: #b45309;
+  --pc-resolved: #15803d;
+
+  /* Priority colors */
+  --pc-priority-critical: var(--pc-critical);
+  --pc-priority-high: var(--pc-high);
+  --pc-priority-medium: var(--pc-medium);
+  --pc-priority-low: var(--pc-resolved);
+
+  /* Feedback */
+  --pc-success: #15803d;
+  --pc-info: #0369a1;
+  --pc-warning: #b45309;
+  --pc-danger: #b91c1c;
+  --pc-danger-soft: #fdeaea;
+  --pc-warning-soft: #fdf3e3;
+  --pc-warning-ink: #713f12;
+
+  /* Role accent tints (soft backgrounds) */
+  --pc-role-citizen: #e7f2ec;
+  --pc-role-officer: #e8f1f8;
+  --pc-role-admin: #f1eaf7;
+
+  /* Layout.
+     --pc-navbar-height is the navbar's DESIGN height (one row): it is the bar's
+     own min-height and never changes. On narrow screens or high zoom the bar's
+     title/search/actions wrap to a second row and it renders taller, so the
+     space reserved UNDER it must follow the rendered bar instead: --pc-navbar-offset
+     reads the height measured by design-system.js (pc.syncNavbarHeight) and falls
+     back to the design constant before/without JS. Consumers that position
+     content relative to the bar use the offset; only the bar itself uses the
+     constant. */
+  --pc-navbar-height: 3.5rem;
+  --pc-navbar-offset: var(--pc-navbar-actual-height, var(--pc-navbar-height));
+  --pc-sidebar-width: 15.5rem;
+  --pc-radius: .375rem;
+  --pc-radius-lg: .5rem;
+  --pc-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+  --pc-shadow-lg: 0 4px 12px rgba(16, 24, 40, .12);
+
+  /* Typography */
+  /* Devanagari-aware stack: Latin text keeps the previous look, while
+     हिन्दी / मराठी glyphs come from a script-capable font already present on
+     the platform (Nirmala UI on Windows, Noto Sans Devanagari on Linux/Android,
+     Mangal / Devanagari Sangam MN as further fallbacks). No webfont download
+     is required, so nothing new is added to the dependency surface. */
+  --pc-font: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Nirmala UI", "Noto Sans Devanagari", "Noto Sans", Mangal,
+    "Devanagari Sangam MN", "Kohinoor Devanagari", sans-serif;
+}
+
+/* ------------------------------------------------------------------
+   1b. ROLE THEMES — swap data-role on <body> (pc.setRole does this)
+------------------------------------------------------------------ */
+/* `--pc-brand-bg` / `--pc-brand-ink` are the *surface* pair (navbar, hero,
+   footer): in light mode they are the existing primary shades, so nothing
+   changes; the dark theme re-points them at a dark surface while
+   `--pc-primary` becomes a light accent. Declared per role on <body> so
+   var(--pc-primary) resolves against the role value, not the :root default. */
+/* `--pc-focus-ring` is declared next to `--pc-primary` on the same element so
+   the ring always follows the portal accent (a value declared on :root would
+   have resolved once, on <html>, and leaked the citizen green everywhere). */
+body[data-role="citizen"]  { --pc-primary: #14532d; --pc-primary-strong: #0f3d22; --pc-primary-soft: #e7f2ec; --pc-focus-ring: var(--pc-primary); --pc-focus-ring-soft: color-mix(in srgb, var(--pc-primary) 20%, transparent); --pc-brand-bg: var(--pc-primary); --pc-brand-ink: #ffffff; }
+body[data-role="officer"]  { --pc-primary: #075985; --pc-primary-strong: #0c4a6e; --pc-primary-soft: #e8f1f8; --pc-focus-ring: var(--pc-primary); --pc-focus-ring-soft: color-mix(in srgb, var(--pc-primary) 20%, transparent); --pc-brand-bg: var(--pc-primary); --pc-brand-ink: #ffffff; }
+body[data-role="admin"]    { --pc-primary: #5b21b6; --pc-primary-strong: #4c1d95; --pc-primary-soft: #f1eaf7; --pc-focus-ring: var(--pc-primary); --pc-focus-ring-soft: color-mix(in srgb, var(--pc-primary) 20%, transparent); --pc-brand-bg: var(--pc-primary); --pc-brand-ink: #ffffff; }
+
+/* ------------------------------------------------------------------
+   2. BASE
+------------------------------------------------------------------ */
+html { font-size: 16px; }
+
+body.pc-app {
+  font-family: var(--pc-font);
+  background-color: var(--pc-body-bg);
+  color: var(--pc-text);
+  min-height: 100vh;
+  /* The navbar is viewport-persistent; reserve its space in normal flow. */
+  padding-top: var(--pc-navbar-offset);
+}
+
+.pc-text-muted { color: var(--pc-text-muted); }
+
+a { color: var(--pc-primary); }
+a:hover { color: var(--pc-primary-strong); }
+
+/* Visible keyboard focus everywhere (accessibility) */
+.pc-app :focus-visible {
+  outline: 3px solid var(--pc-focus-ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ------------------------------------------------------------------
+   3. LAYOUT — TOP NAVBAR (persistent)
+   <nav class="pc-navbar"> ... </nav>
+   Fixed so the header stays visible while content scrolls, including pages
+   with nested scrolling contexts. The fixed sidebar, mobile drawer scrim and
+   phone dropdown menus are offset by --pc-navbar-offset. Body padding reserves
+   the header space so content does not sit underneath it.
+------------------------------------------------------------------ */
+.pc-navbar {
+  /* Fixed rather than sticky so every portal keeps the header visible even
+     when a page/component introduces its own scrolling context. */
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 1030; /* above sidebar (1020) and page content; below modals (1055) */
+  min-height: var(--pc-navbar-height);
+  background-color: var(--pc-brand-bg);
+  color: var(--pc-brand-ink);
+  box-shadow: var(--pc-shadow);
+}
+
+/* The navbar is a flex row and controls are appended to it at runtime (the
+   language selector and the theme toggle). A row `gap` gives every injected
+   control the same 12px separation instead of relying on margins that only
+   work in one insertion position. */
+.pc-navbar > .container,
+.pc-navbar > .container-fluid {
+  gap: .75rem;
+}
+
+/* The navbar's right-hand cluster (language selector, theme toggle, role chip,
+   alert bell, account menu) is a Bootstrap `gap-3` flex row. On phone widths
+   those five controls plus four 16px gaps need more room than the viewport has
+   (measured at 390px: 401px cluster in a 374px container), and because
+   body{overflow-x:hidden} the page cannot scroll — the account button was
+   simply cropped with no way to reach it. Tightening the gap to 8px brings the
+   row back to 365px, and allowing the cluster to wrap means a narrower phone
+   (or 125% zoom on a 390px window) moves a control onto the next line instead
+   of cutting it off. `!important` is required because the spacing comes from
+   Bootstrap's own `gap-3` utility, which also declares `!important`; scoped to
+   the collapsed breakpoint so tablet and desktop spacing is untouched. The
+   reserved space under the bar follows any added line automatically. */
+@media (max-width: 575.98px) {
+  .pc-navbar .ms-auto {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    column-gap: .5rem !important;
+    row-gap: .5rem !important;
+  }
+}
+
+/* Anchor jumps land below the persistent header instead of under it */
+:target { scroll-margin-top: calc(var(--pc-navbar-offset) + .5rem); }
+
+.pc-navbar .navbar-brand,
+.pc-navbar .nav-link { color: var(--pc-brand-ink); }
+.pc-navbar .navbar-brand { font-weight: 600; letter-spacing: .01em; }
+.pc-navbar .nav-link:hover,
+.pc-navbar .nav-link:focus { color: rgba(255, 255, 255, .85); }
+.pc-navbar .nav-link.active { color: #fff; font-weight: 600; }
+
+.pc-navbar .pc-brand-glyph {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.75rem; height: 1.75rem; margin-right: .5rem;
+  border-radius: var(--pc-radius);
+  background: rgba(255, 255, 255, .15);
+  font-size: .95rem;
+}
+
+.pc-navbar .pc-role-chip {
+  background: rgba(255, 255, 255, .15);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, .35);
+  border-radius: 999px;
+  padding: .15rem .65rem;
+  font-size: .75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+/* ------------------------------------------------------------------
+   3b. LAYOUT — SIDEBAR
+   <aside class="pc-sidebar"><nav class="pc-sidebar-nav"> ... </nav></aside>
+------------------------------------------------------------------ */
+.pc-sidebar {
+  position: fixed;
+  top: var(--pc-navbar-offset);
+  bottom: 0;
+  left: 0;
+  width: var(--pc-sidebar-width);
+  background: var(--pc-sidebar-bg);
+  border-right: 1px solid var(--pc-border);
+  overflow-y: auto;
+  z-index: 1020;
+}
+
+.pc-sidebar-label {
+  font-size: .72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--pc-text-faint);
+  padding: 1rem 1rem .35rem;
+}
+
+.pc-sidebar-nav .pc-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .55rem 1rem;
+  color: var(--pc-text-muted);
+  text-decoration: none;
+  border-left: 3px solid transparent;
+  font-size: .925rem;
+}
+
+.pc-sidebar-nav .pc-sidebar-link:hover {
+  background: var(--pc-hover-bg);
+  color: var(--pc-text);
+}
+
+.pc-sidebar-nav .pc-sidebar-link.active {
+  background: var(--pc-primary-soft);
+  border-left-color: var(--pc-primary);
+  color: var(--pc-primary-strong);
+  font-weight: 600;
+}
+
+.pc-sidebar-glyph {
+  width: 1.5rem;
+  text-align: center;
+  color: var(--pc-text-faint);
+}
+
+.pc-sidebar-nav .pc-sidebar-link.active .pc-sidebar-glyph { color: var(--pc-primary); }
+
+.pc-sidebar-footer {
+  border-top: 1px solid var(--pc-border);
+  padding: .75rem 1rem;
+  font-size: .8rem;
+  color: var(--pc-text-muted);
+}
+
+/* Main content sits right of the fixed sidebar. The sidebar toggle is a
+   ghost button in the dark navbar: hidden on desktop (Bootstrap's d-lg-none
+   mobile-drawer button), so a desktop clone is injected next to it by
+   design-system.js. */
+/* Viewport-fill only: this calc deliberately uses the DESIGN constant, not the
+   measured --pc-navbar-offset. Feeding the measured value back in closes a loop
+   — body padding-top (measured value) → page height → scrollbar → viewport
+   width → navbar wrap → measured value — which oscillated by one row on the
+   centered auth pages. The offset positions content; this only fills the
+   remaining viewport, so the constant is correct here. */
+.pc-app-shell { min-height: calc(100vh - var(--pc-navbar-height)); }
+.pc-app-main {
+  margin-left: var(--pc-sidebar-width);
+  padding: 1.25rem 1.5rem 2.5rem;
+  transition: margin-left .22s ease;
+}
+
+/* Desktop collapse: body.pc-sidebar-collapsed hides the fixed sidebar and
+   releases the content margin so the main column takes the full width. The
+   mobile drawer rules below (<=991.98px) are unaffected. */
+body.pc-sidebar-collapsed .pc-sidebar { display: none; }
+body.pc-sidebar-collapsed .pc-app-main { margin-left: 0; }
+.pc-sidebar-toggle-desktop {
+  font-size: 1.05rem;
+  line-height: 1;
+  padding: .3rem .55rem;
+}
+.pc-page-header { margin-bottom: 1.25rem; }
+.pc-page-header h1 { font-size: 1.35rem; font-weight: 700; margin: 0; }
+.pc-page-header p { margin: .15rem 0 0; color: var(--pc-text-muted); font-size: .9rem; }
+
+/* ------------------------------------------------------------------
+   4. BUTTONS
+   .pc-btn variants: (default) primary · secondary · outline · danger · ghost
+   Sizes: .pc-btn-sm · .pc-btn-lg      Icon-only: add aria-label
+------------------------------------------------------------------ */
+.pc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  padding: .45rem 1rem;
+  font-size: .9rem;
+  font-weight: 600;
+  border-radius: var(--pc-radius);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+  line-height: 1.35;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pc-btn:disabled,
+.pc-btn[aria-disabled="true"] {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.pc-btn-primary {
+  background: var(--pc-primary);
+  color: var(--pc-primary-contrast);
+}
+.pc-btn-primary:hover:not(:disabled) { background: var(--pc-primary-strong); color: var(--pc-primary-contrast); }
+
+.pc-btn-secondary {
+  background: var(--pc-surface);
+  color: var(--pc-text);
+  border-color: var(--pc-border-strong);
+}
+.pc-btn-secondary:hover:not(:disabled) { background: var(--pc-body-bg); }
+
+.pc-btn-outline {
+  background: transparent;
+  color: var(--pc-primary);
+  border-color: var(--pc-primary);
+}
+.pc-btn-outline:hover:not(:disabled) { background: var(--pc-primary-soft); }
+
+.pc-btn-outline-light {
+  background: transparent;
+  color: #fff;
+  border-color: rgba(255, 255, 255, .7);
+}
+.pc-btn-outline-light:hover:not(:disabled) { background: rgba(255, 255, 255, .12); color: #fff; }
+
+.pc-btn-danger {
+  background: var(--pc-danger);
+  color: #fff;
+}
+.pc-btn-danger:hover:not(:disabled) { background: #991b1b; color: #fff; }
+
+.pc-btn-ghost {
+  background: transparent;
+  color: var(--pc-text-muted);
+  border-color: transparent;
+}
+.pc-btn-ghost:hover:not(:disabled) { background: var(--pc-body-bg); color: var(--pc-text); }
+
+.pc-btn-sm { padding: .3rem .65rem; font-size: .82rem; }
+
+/* Action cells and inline action pairs — one real flex container with a real
+   gap. Related actions (Open complaint + shared issue, Confirm match + Reject)
+   used to be bare inline buttons separated only by a Bootstrap `ms-2` margin:
+   in a narrow table column they met edge-to-edge and wrapped without a shared
+   line (measured at 1024px and at 125% zoom, where the action column is
+   tightest). The group keeps a constant 8px separation, aligns the controls on
+   one line, and wraps to the next line — never on top of each other — when the
+   available width really runs out. Applies to table cells and card footers, so
+   both views of the same list look the same.
+
+   Named .pc-actions (NOT .pc-action-group): that name is already taken by the
+   form SECTIONS on the complaint-detail pages, which use it for a bordered
+   block with a heading — this rule would have turned those sections into
+   horizontal rows. */
+.pc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+.pc-btn-lg { padding: .6rem 1.4rem; font-size: 1rem; }
+
+/* ------------------------------------------------------------------
+   5. CARDS
+   .pc-card > .pc-card-header / .pc-card-body / .pc-card-footer
+------------------------------------------------------------------ */
+.pc-card {
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-border);
+  border-radius: var(--pc-radius-lg);
+  box-shadow: var(--pc-shadow);
+}
+
+.pc-card-header {
+  padding: .8rem 1rem;
+  border-bottom: 1px solid var(--pc-border);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+
+.pc-card-body { padding: 1rem; }
+.pc-card-footer {
+  padding: .7rem 1rem;
+  border-top: 1px solid var(--pc-border);
+  background: var(--pc-body-bg);
+  border-radius: 0 0 var(--pc-radius-lg) var(--pc-radius-lg);
+}
+
+/* Compact KPI/stat card used on dashboards */
+.pc-stat-card { display: flex; flex-direction: column; gap: .15rem; }
+.pc-stat-card .pc-stat-label {
+  font-size: .78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--pc-text-muted);
+}
+.pc-stat-card .pc-stat-value { font-size: 1.6rem; font-weight: 700; line-height: 1.15; }
+.pc-stat-card .pc-stat-hint { font-size: .8rem; color: var(--pc-text-muted); }
+
+/* ------------------------------------------------------------------
+   6. FORMS — thin layer over Bootstrap forms
+------------------------------------------------------------------ */
+.pc-form .form-label {
+  font-weight: 600;
+  font-size: .875rem;
+  margin-bottom: .3rem;
+}
+
+.pc-form .form-control,
+.pc-form .form-select {
+  border-color: var(--pc-border-strong);
+}
+.pc-form .form-control:focus,
+.pc-form .form-select:focus {
+  border-color: var(--pc-focus-ring);
+  box-shadow: 0 0 0 .2rem var(--pc-focus-ring-soft);
+}
+.pc-form .required::after {
+  content: " *";
+  color: var(--pc-danger-ink);
+  font-weight: 700;
+}
+
+.pc-form-hint {
+  font-size: .8rem;
+  color: var(--pc-text-muted);
+  margin-top: .25rem;
+}
+
+.pc-field-invalid { border-color: var(--pc-danger) !important; }
+
+/* Search bar: input + button in one unit */
+.pc-search {
+  display: flex;
+  max-width: 26rem;
+}
+.pc-search .form-control {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-color: var(--pc-border-strong);
+}
+.pc-search .pc-btn {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* Filter bar (search + selects + actions on one row) */
+.pc-filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  align-items: center;
+  padding: .75rem 1rem;
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-border);
+  border-radius: var(--pc-radius-lg);
+}
+.pc-filterbar .pc-btn { flex-shrink: 0; }
+.pc-filterbar .form-select,
+.pc-filterbar .form-control { width: auto; min-width: 9rem; }
+
+/* ------------------------------------------------------------------
+   7. TABLES
+   <div class="pc-table-wrap"><table class="pc-table table table-hover">
+------------------------------------------------------------------ */
+.pc-table-wrap {
+  background: var(--pc-surface);
+  border: 1px solid var(--pc-border);
+  border-radius: var(--pc-radius-lg);
+  overflow-x: auto;
+  box-shadow: var(--pc-shadow);
+}
+
+.pc-table {
+  margin: 0;
+  font-size: .9rem;
+  color: var(--pc-text);
+}
+/* Headings align with the column below them because thead and tbody share one
+   table box (never `display: block`, which detaches the two and lets the header
+   band drift away from the rows).
+
+   Wrapping: word boundaries only. `overflow-wrap: normal` is deliberate — the
+   portal-wide `anywhere` safety net would otherwise break a single label such
+   as "REPORTS" mid-word ("REPOR / TS") and let a column collapse to one
+   character; `normal` keeps each heading word intact, so the column sizes to
+   the widest whole word and the wrapper scrolls instead of crushing itself.
+   `white-space: normal` (set again for Devanagari below) still allows a long
+   label to wrap between words. */
+.pc-table > thead th {
+  background: var(--pc-body-bg);
+  color: var(--pc-text-muted);
+  font-size: .75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  border-bottom: 1px solid var(--pc-border);
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  padding: .65rem .85rem;
+  vertical-align: middle;
+}
+.pc-table > tbody td {
+  padding: .7rem .85rem;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--pc-border);
+  white-space: normal;
+  /* break-word, not anywhere: a long unbroken token still cannot overflow the
+     cell, but it no longer drags the column's minimum width down to one
+     character (which is what shrank 11-column rows to 40px cells). */
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+
+/* Action column. The controls live in ONE .pc-actions flex group (a real gap,
+   wrapping only when the column genuinely runs out of width), so the cell must
+   not force nowrap: nowrap would push the group past the column edge and into
+   the neighbouring cell at 1024px / 125% zoom.
+
+   The column is also given the width the pair needs — Open (54px) + 8px gap +
+   shared-issue id (75px) + cell padding ≈ 168px. Without it an auto-layout
+   table squeezes this column to its min-content width (the widest single
+   label) and the two actions stack onto separate lines: measured on row
+   CMP-0339 at 1366px, where a 158px column left 131px of content for a 137px
+   pair. min-width rather than width, so a longer issue id may still widen the
+   column, and wrapping stays the fallback when the viewport is genuinely too
+   narrow. */
+.pc-table .pc-action-cell {
+  min-width: 10.5rem;
+  white-space: normal;
+  text-align: inherit;
+}
+.pc-table > tbody tr:last-child > td { border-bottom: 0; }
+.pc-table > tbody tr:hover { background: var(--pc-surface-2); }
+
+/* Monospace complaint id cell */
+.pc-table .pc-id {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: .82rem;
+  color: var(--pc-text-muted);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------
+   8. BADGES — status + priority (pc.badge renders these)
+   <span class="pc-badge pc-status-submitted">Submitted</span>
+   <span class="pc-badge pc-priority-high">High</span>
+------------------------------------------------------------------ */
+.pc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .22rem .6rem;
+  border-radius: 999px;
+  font-size: .74rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  line-height: 1.3;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.pc-badge .pc-dot {
+  width: .5rem;
+  height: .5rem;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+
+/* Status variants */
+.pc-status-submitted      { color: var(--pc-status-submitted);      background: #f3f4f6; border-color: #d1d5db; }
+.pc-status-pending        { color: var(--pc-status-pending);        background: #ecfdf5; border-color: #a7f3d0; }
+.pc-status-analyzed       { color: var(--pc-status-analyzed);       background: #eef0fd; border-color: #d5d9f8; }
+.pc-status-assigned       { color: var(--pc-status-assigned);       background: #e6f5f9; border-color: #c2e5ef; }
+.pc-status-review         { color: var(--pc-status-review);         background: #fdf3e3; border-color: #f2ddb5; }
+.pc-status-inprogress     { color: var(--pc-status-inprogress);     background: #e8f0fe; border-color: #c8dbfb; }
+.pc-status-resolved       { color: var(--pc-status-resolved);       background: #e9f7ee; border-color: #c3e6d0; }
+.pc-status-closed         { color: var(--pc-status-closed);         background: #eef1f4; border-color: #d5dce2; }
+.pc-status-rejected       { color: var(--pc-status-rejected);       background: #fdeaea; border-color: #f5c8c8; }
+.pc-status-reviewrequired { color: var(--pc-status-reviewrequired); background: #f5edfb; border-color: #e0c9f2; }
+
+/* Priority variants (solid fill = harder to miss) */
+.pc-priority-critical { color: #fff; background: var(--pc-priority-critical); border-color: var(--pc-priority-critical); }
+.pc-priority-high     { color: #fff; background: var(--pc-priority-high);     border-color: var(--pc-priority-high); }
+.pc-priority-medium   { color: #fff; background: var(--pc-priority-medium);   border-color: var(--pc-priority-medium); }
+.pc-priority-low      { color: #fff; background: var(--pc-priority-low);      border-color: var(--pc-priority-low); }
+
+/* Neutral outline badge for counts/tags */
+.pc-badge-neutral {
+  color: var(--pc-text-muted);
+  background: var(--pc-body-bg);
+  border-color: var(--pc-border);
+}
+
+/* ------------------------------------------------------------------
+   9. ALERTS + TOAST NOTIFICATIONS
+   Alerts: static inline feedback.  Toasts: transient (pc.toast).
+------------------------------------------------------------------ */
+.pc-alert {
+  display: flex;
+  gap: .6rem;
+  align-items: flex-start;
+  padding: .75rem 1rem;
+  border-radius: var(--pc-radius);
+  border: 1px solid transparent;
+  font-size: .9rem;
+}
+.pc-alert strong { display: block; margin-bottom: .1rem; }
+
+.pc-alert-success { background: #e9f7ee; border-color: #b7e2c6; color: #14532d; }
+.pc-alert-info    { background: #e6f3fa; border-color: #b9ddef; color: #0c4a6e; }
+.pc-alert-warning { background: #fdf3e3; border-color: #f1dcae; color: #713f12; }
+.pc-alert-danger  { background: #fdeaea; border-color: #f3bcbc; color: #7f1d1d; }
+
+/* Toast stack lives in .pc-toast-stack (bottom right) */
+.pc-toast-stack {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  max-width: min(24rem, calc(100vw - 2rem));
+}
+
+.pc-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: .55rem;
+  background: var(--pc-surface);
+  color: var(--pc-text);
+  border: 1px solid var(--pc-border-strong);
+  border-left: 4px solid var(--pc-info);
+  border-radius: var(--pc-radius);
+  box-shadow: var(--pc-shadow-lg);
+  padding: .65rem .8rem;
+  font-size: .875rem;
+}
+.pc-toast-success { border-left-color: var(--pc-success); }
+.pc-toast-info    { border-left-color: var(--pc-info); }
+.pc-toast-warning { border-left-color: var(--pc-warning); }
+.pc-toast-danger  { border-left-color: var(--pc-danger-ink); }
+
+.pc-toast .pc-toast-close {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--pc-text-faint);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: .1rem .25rem;
+}
+.pc-toast .pc-toast-close:hover { color: var(--pc-text); }
+
+/* ------------------------------------------------------------------
+   10. MODALS — thin layer over Bootstrap modals
+------------------------------------------------------------------ */
+.pc-modal .modal-content {
+  border: 1px solid var(--pc-border);
+  border-radius: var(--pc-radius-lg);
+  box-shadow: var(--pc-shadow-lg);
+}
+.pc-modal .modal-header {
+  border-bottom: 1px solid var(--pc-border);
+  padding: .85rem 1rem;
+}
+.pc-modal .modal-title { font-size: 1.05rem; font-weight: 700; }
+.pc-modal .modal-footer {
+  border-top: 1px solid var(--pc-border);
+  background: var(--pc-body-bg);
+  padding: .7rem 1rem;
+}
+
+/* ------------------------------------------------------------------
+   11. COMPLAINT TIMELINE
+   <ol class="pc-timeline">
+     <li class="done|current|pending">
+       <div class="pc-timeline-marker"></div>
+       <div class="pc-timeline-body"> ... </div>
+     </li>
+------------------------------------------------------------------ */
+.pc-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+.pc-timeline li {
+  position: relative;
+  padding: 0 0 1.25rem 2rem;
+}
+
+/* the vertical line */
+.pc-timeline li::before {
+  content: "";
+  position: absolute;
+  left: .5rem;
+  top: 1.1rem;
+  bottom: -.15rem;
+  width: 2px;
+  background: var(--pc-border);
+}
+.pc-timeline li:last-child::before { display: none; }
+
+.pc-timeline-marker {
+  position: absolute;
+  left: 0;
+  top: .25rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--pc-surface);
+  border: 2px solid var(--pc-border-strong);
+}
+
+.pc-timeline li.done .pc-timeline-marker { background: var(--pc-success); border-color: var(--pc-success); }
+.pc-timeline li.current .pc-timeline-marker {
+  background: var(--pc-primary);
+  border-color: var(--pc-primary);
+  box-shadow: 0 0 0 .2rem var(--pc-primary-soft);
+}
+.pc-timeline li.rejected .pc-timeline-marker { background: var(--pc-danger-ink); border-color: var(--pc-danger-ink); }
+
+.pc-timeline-title { font-weight: 600; font-size: .925rem; }
+.pc-timeline-date  { font-size: .78rem; color: var(--pc-text-faint); }
+.pc-timeline-body  { font-size: .85rem; color: var(--pc-text-muted); }
+.pc-timeline li.pending .pc-timeline-title { color: var(--pc-text-faint); font-weight: 500; }
+
+/* ------------------------------------------------------------------
+   12. PAGINATION
+------------------------------------------------------------------ */
+.pc-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+  padding: .75rem 1rem;
+}
+.pc-pagination-info { font-size: .85rem; color: var(--pc-text-muted); }
+.pc-pagination ul {
+  display: flex;
+  gap: .25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pc-page-btn {
+  min-width: 2rem;
+  padding: .3rem .55rem;
+  text-align: center;
+  font-size: .85rem;
+  border: 1px solid var(--pc-border-strong);
+  border-radius: var(--pc-radius);
+  background: var(--pc-surface);
+  color: var(--pc-text);
+  cursor: pointer;
+}
+.pc-page-btn:hover:not(:disabled):not(.active) { background: var(--pc-body-bg); }
+.pc-page-btn.active {
+  background: var(--pc-primary);
+  border-color: var(--pc-primary);
+  color: var(--pc-primary-contrast);
+  font-weight: 600;
+}
+.pc-page-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ------------------------------------------------------------------
+   13. EMPTY + LOADING STATES
+------------------------------------------------------------------ */
+.pc-empty {
+  text-align: center;
+  padding: 3rem 1.5rem;
+  color: var(--pc-text-muted);
+}
+.pc-empty .pc-empty-glyph {
+  font-size: 1.9rem;
+  margin-bottom: .5rem;
+  color: var(--pc-text-faint);
+}
+.pc-empty h3 { font-size: 1.05rem; font-weight: 600; color: var(--pc-text); margin-bottom: .25rem; }
+.pc-empty p { font-size: .875rem; margin-bottom: 1rem; }
+
+.pc-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  padding: 2rem;
+  color: var(--pc-text-muted);
+  font-size: .9rem;
+}
+
+/* Restrained spinner: single color, slow pulse */
+.pc-spinner {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  border: 3px solid var(--pc-primary-soft);
+  border-top-color: var(--pc-primary);
+  animation: pc-spin 1s linear infinite;
+}
+@keyframes pc-spin { to { transform: rotate(360deg); } }
+
+/* Skeleton placeholder rows for list loading */
+.pc-skeleton {
+  border-radius: var(--pc-radius);
+  background: linear-gradient(90deg, #e9edf1 25%, #f3f6f8 50%, #e9edf1 75%);
+  background-size: 200% 100%;
+  animation: pc-shimmer 1.4s ease infinite;
+}
+@keyframes pc-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.pc-skeleton-row { height: 2.6rem; margin-bottom: .5rem; }
+
+/* ------------------------------------------------------------------
+   14. UTILITIES
+------------------------------------------------------------------ */
+.pc-divider { border-top: 1px solid var(--pc-border); margin: 1rem 0; }
+.pc-meta { font-size: .8rem; color: var(--pc-text-muted); }
+.pc-flex-between { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+
+/* Dashboard card stack: the page's top-level sections (Recent Complaints →
+   Notifications → Status Guide) sit in one normal-flow column whose gap owns
+   the vertical rhythm. No card inside carries its own bottom margin, so the
+   spacing is identical between every pair instead of being the sum of a card
+   margin and a Bootstrap grid row gap (which is what made the last two cards
+   look glued together while the rest of the page breathed). */
+.pc-dash-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;              /* 24px — desktop rhythm */
+}
+.pc-dash-stack > * { margin-bottom: 0; }
+
+@media (max-width: 767.98px) {
+  .pc-dash-stack { gap: 1.25rem; }   /* 20px — tablet/phone */
+}
+
+/* ------------------------------------------------------------------
+   15. RESPONSIVE — mobile behaviour
+------------------------------------------------------------------ */
+@media (max-width: 991.98px) {
+  .pc-sidebar {
+    transform: translateX(-100%);
+    transition: transform .18s ease;
+  }
+  body.pc-sidebar-open .pc-sidebar { transform: translateX(0); box-shadow: var(--pc-shadow-lg); }
+
+  .pc-app-main { margin-left: 0; padding: 1rem; }
+
+  /* dark scrim behind the open drawer */
+  body.pc-sidebar-open::after {
+    content: "";
+    position: fixed;
+    inset: var(--pc-navbar-offset) 0 0 0;
+    background: rgba(15, 23, 42, .4);
+    z-index: 1019;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .pc-filterbar .form-select,
+  .pc-filterbar .form-control,
+  .pc-search { width: 100%; max-width: none; min-width: 0; }
+  .pc-page-header h1 { font-size: 1.2rem; }
+}
+
+/* =====================================================================
+   RESPONSIVE HARDENING (shared, all portals)
+   Prevents layout-level horizontal scroll and keeps wide content usable
+   on phones/tablets without changing the desktop layout.
+   ===================================================================== */
+html, body { overflow-x: hidden; }
+img, svg, video, canvas { max-width: 100%; height: auto; }
+
+/* Media elements keep a readable height when width-constrained. */
+.pc-photo-frame img { height: auto; min-height: 120px; object-fit: cover; }
+
+/* Wide grid/flex rows: allow wrapping so cards can rearrange instead of
+   being clipped or forcing the page wider. */
+.pc-detail-grid,
+.pc-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .75rem;
+}
+
+/* Tables always live in the standard scroll wrapper (.pc-table-wrap), so this
+   rule no longer rewrites their display mode. `display: block` on a <table>
+   does NOT make it scroll: it detaches the table box from the card width and
+   wraps thead/tbody in an anonymous inner table, which is how the Shared Issues
+   header band ended up 64px narrower than its rows on desktop and 389px wider
+   than its own box at 390px (clipped, unreachable headings). */
+.pc-card-body > .table,
+.pc-card-body > table {
+  max-width: 100%;
+}
+
+/* Preformatted blocks and long unbroken strings must never push the page
+   wider than the viewport. `break-word` keeps that guarantee for ordinary card
+   content without the `anywhere` side effect of collapsing a table cell's
+   minimum width to a single character. */
+pre, code,
+.pc-detail-value {
+  overflow-wrap: anywhere;
+}
+.pc-card {
+  overflow-wrap: break-word;
+}
+
+/* Bootstrap modals: keep them inside small viewports and scrollable. */
+.modal-dialog { margin: .5rem; max-width: calc(100% - 1rem); }
+.modal-dialog-centered { min-height: calc(100% - 1rem); }
+
+@media (max-width: 575.98px) {
+  .pc-app-main { padding: .75rem .75rem 2rem; }
+  .pc-page-header p { font-size: .85rem; }
+  .modal-dialog { margin: .25rem; max-width: calc(100% - .5rem); }
+  .pc-detail-grid, .pc-stat-grid { grid-template-columns: 1fr; }
+}
+
+/* =====================================================================
+   NOTIFICATIONS (shared by all three portals)
+   Navbar dropdown items + full notifications page rows.
+   ===================================================================== */
+.pc-notif-item { text-transform: none; }
+.pc-notif-item.pc-notif-item-unread { background: var(--pc-primary-soft); }
+
+.pc-notif-icon {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  background: color-mix(in srgb, var(--pc-primary) 10%, white);
+  border-radius: var(--pc-radius);
+}
+
+.pc-notif-dot { font-size: .55rem; padding-top: .55rem; }
+.pc-notif-dot-unread { color: var(--pc-primary); }
+.pc-notif-dot-read { color: var(--pc-border-strong); }
+
+/* Page row: icon | content | unread dot, with the action buttons wrapping
+   onto a second line indented under the content. */
+.pc-notif-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: .5rem;
+  transition: background-color .12s ease;
+}
+.pc-notif-row.pc-notif-row-unread { background: color-mix(in srgb, var(--pc-primary-soft) 55%, white); }
+/* Zero flex-basis so the content shares the line with the icon/dot instead of
+   its full text width forcing a wrap. */
+.pc-notif-row > .flex-grow-1,
+.pc-notif-item > .flex-grow-1 { flex: 1 1 0%; min-width: 0; }
+.pc-notif-row .pc-notif-icon,
+.pc-notif-row .pc-notif-dot { flex: 0 0 auto; }
+.pc-notif-row .pc-notif-actions { flex: 0 0 100%; margin-top: .2rem; margin-left: 2.5rem; }
+
+@media (max-width: 575.98px) {
+  .pc-notif-row .pc-notif-actions { margin-left: 0; }   /* no indent on phones */
+}
+
+/* =====================================================================
+   NOTIFICATIONS PAGE (full-page lists in citizen/officer/admin portals)
+   ===================================================================== */
+.pc-notifications-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+.pc-notifications-toolbar .pc-meta { margin-inline-start: auto; }
+
+/* Notification dropdown menu: comfortable width on desktop. On phones the
+   navbar-menu rule below pins it to the viewport (min-width 0 wins there). */
+.pc-notif-menu { min-width: 20rem; }
+
+/* Narrow screens: pin navbar dropdown menus inside the viewport.
+   Bootstrap's end-alignment plus the 20rem notification menu would otherwise
+   extend past the left edge on phone-width screens, making it unusable. */
+@media (max-width: 575.98px) {
+  .pc-navbar .dropdown-menu {
+    position: fixed;
+    top: var(--pc-navbar-offset);
+    left: .5rem;
+    right: .5rem;
+    width: auto;
+    min-width: 0;
+    max-height: calc(100vh - var(--pc-navbar-offset) - 1rem);
+    overflow-y: auto;
+  }
+}
+
+/* Respect reduced-motion preference (accessibility) */
+@media (prefers-reduced-motion: reduce) {
+  .pc-app *,
+  .pc-app *::before,
+  .pc-app *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* ------------------------------------------------------------------
+   LANGUAGE SELECTOR (i18n)
+   The control is injected by js/i18n.js next to the role chip in the
+   navbar (or into the auth card / landing nav), so it ships on every page
+   without per-page markup. It is a native <select>: keyboard operable,
+   announced with its label, and never hover-dependent.
+------------------------------------------------------------------ */
+.pc-lang-select {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  flex-shrink: 0;
+}
+
+.pc-lang-input {
+  width: auto;
+  min-width: 7rem;
+  max-width: 13rem;
+  padding: .2rem 1.6rem .2rem .5rem;
+  font-size: .8rem;
+  font-weight: 600;
+  line-height: 1.4;
+  border-radius: var(--pc-radius);
+  /* Language names must never break mid-word or mid-glyph. */
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.pc-navbar .pc-lang-select { margin-right: .25rem; }
+
+/* Both runtime-injected navbar controls (language selector, theme toggle) sit
+   flush against the Register button when they land after the nav collapse -
+   the nav list's own margins live inside the collapse and cannot separate
+   flex siblings. The `.pc-navbar > .container { gap }` rule above supplies the
+   horizontal space for every insertion position; the rule below handles the
+   wrapped case.
+   Wrapped navbar (collapsed menu on phones/tablets): the collapse takes a full
+   line, so these controls wrap to the line beneath it - flush against the
+   Register button inside the menu. Give them the same 12px below the menu
+   block and align to the menu's left edge. Scoped to the collapsed breakpoint
+   and to the open menu, so the desktop row is untouched. */
+@media (max-width: 991.98px) {
+  .pc-navbar .navbar-collapse.show ~ .pc-lang-select,
+  .pc-navbar .navbar-collapse.show ~ .pc-theme-toggle {
+    margin-block-start: .75rem;
+    margin-inline-start: 0;
+  }
+}
+
+.pc-navbar .pc-lang-input {
+  background-color: rgba(255, 255, 255, .15);
+  border: 1px solid rgba(255, 255, 255, .35);
+  color: #fff;
+}
+
+.pc-navbar .pc-lang-input option { color: #111; background: #fff; }
+
+.pc-lang-input:focus-visible,
+.pc-navbar .pc-lang-input:focus {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 .2rem rgba(255, 255, 255, .25);
+}
+
+/* Hindi / Marathi copy is longer than English; give the sidebar labels room
+   to wrap between words instead of overflowing, and keep buttons intact. */
+.pc-sidebar-link { white-space: normal; }
+.pc-sidebar-label { white-space: normal; }
+
+/* Table headers and data cells may wrap onto a second line in Devanagari
+   rather than being clipped — between words only, never inside one. */
+.pc-table thead th { white-space: normal; overflow-wrap: normal; word-break: normal; }
+
+/* =====================================================================
+   16. DARK THEME — portal-specific palettes
+   ---------------------------------------------------------------------
+   `html[data-theme="dark"]` is set by js/theme-init.js in <head> (before
+   first paint, so there is no flash). The portal is body[data-role], so the
+   three palettes below are independent and can be tuned per portal.
+   `html[data-bs-theme="dark"]` is set at the same time so vendored Bootstrap
+   5.3 components (form controls, dropdowns, modals, tooltips) follow along.
+   Only tokens are re-pointed here; components keep using the same variables.
+   ===================================================================== */
+
+/* Shared dark tokens: the semantic ramp below is IDENTICAL in all three
+   portals (a priority or status must never change meaning with the portal).
+   The surfaces/borders/accent are deliberately absent here — each portal
+   block declares its own, so no portal falls back to a neutral default. */
+html[data-theme="dark"] {
+  /* Shared semantic text ramp */
+  --pc-text: #f1f5f9;          /* primary text */
+  --pc-text-muted: #a8b3c7;    /* secondary text */
+  --pc-text-faint: #7f8ba1;    /* muted text */
+
+  /* Ink for a chip that is FILLED with a semantic color: white on #f87171 is
+     only 2.8:1, this near-black keeps 6.8:1 (and 9.7:1 on the resolved green). */
+  --pc-solid-ink: #0b1220;
+
+  /* Shadows read as depth on dark surfaces only when they are stronger */
+  --pc-shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 1px 3px rgba(0, 0, 0, .35);
+  --pc-shadow-lg: 0 8px 24px rgba(0, 0, 0, .55);
+
+  /* Feedback colors drive chart bars, toast accents and tinted alerts. The
+     light shades (#b91c1c, #b45309, #15803d) are near-invisible on a dark
+     track, so they step up to the shared semantic ramp. `--pc-danger` stays
+     the *solid* shade because it fills .pc-btn-danger, where #dc2626 keeps
+     white label text at 4.9:1; `--pc-danger-ink` carries all error TEXT
+     (#dc2626 as text on a card is only 3.4:1, #f87171 is 6.0:1). */
+  --pc-success: #34d399;
+  --pc-info: #38bdf8;
+  --pc-warning: #fbbf24;
+  --pc-warning-ink: #fde68a;
+  --pc-danger: #dc2626;
+  --pc-danger-ink: #f87171;
+  --pc-success-soft: rgba(52, 211, 153, .14);
+  --pc-info-soft: rgba(56, 189, 248, .14);
+  --pc-warning-soft: rgba(251, 191, 36, .16);
+  --pc-danger-soft: rgba(248, 113, 113, .15);
+
+  /* Status inks brightened for dark surfaces (badge backgrounds are set below).
+     Submitted/closed are the neutral pair: their translucent gray badge fill
+     lifts the surface luminance, so a mid gray like #94a3b8 would only reach
+     4.3:1. #a8b3c7 clears WCAG AA (5.9:1) and still reads as "neutral".
+     Resolved/review/rejected reuse the shared semantic green/amber/red so a
+     status means the same thing in every portal. */
+  --pc-status-submitted: #a8b3c7;
+  --pc-status-analyzed: #a5b4fc;
+  --pc-status-assigned: #67e8f9;
+  --pc-status-review: var(--pc-medium);
+  --pc-status-inprogress: #93c5fd;
+  --pc-status-resolved: var(--pc-resolved);
+  --pc-status-closed: #a8b3c7;
+  --pc-status-rejected: var(--pc-critical);
+  --pc-status-reviewrequired: #c4b5fd;
+
+  /* The shared semantic ramp itself. Priority and status both derive from it
+     (below / above), so "critical" is one color in every portal and in both
+     component families. */
+  --pc-critical: #f87171;
+  --pc-high: #fb923c;
+  --pc-medium: #fbbf24;
+  --pc-resolved: #34d399;
+
+  /* Priority: critical/high/medium as given, plus the resolved green for low
+     (low = calm, not "new information"). */
+  --pc-priority-critical: var(--pc-critical);
+  --pc-priority-high: var(--pc-high);
+  --pc-priority-medium: var(--pc-medium);
+  --pc-priority-low: var(--pc-resolved);
+
+  /* Native widgets (selects, scrollbars, date pickers) follow the theme */
+  color-scheme: dark;
+}
+
+/* --- Citizen Portal — Midnight Blue, emerald accent -------------------- */
+html[data-theme="dark"] body[data-role="citizen"] {
+  --pc-body-bg: #0b1220;      /* page */
+  --pc-brand-bg: #101a2b;     /* navbar / header / hero / footer chrome */
+  --pc-sidebar-bg: #101a2b;   /* sidebar chrome */
+  --pc-surface: #151f32;      /* cards, panels, table shells */
+  --pc-surface-2: #202c42;    /* elevated surface (above a card) */
+  --pc-hover-bg: #202c42;     /* row / link hover */
+  --pc-input-bg: #202c42;     /* form-control + form-select wells */
+  --pc-border: #2b3950;
+  --pc-border-strong: #3d5170;
+  --pc-primary: #4ade80;            /* same citizen-green hue, brightened for dark contrast */
+  --pc-primary-strong: #86efac;
+  --pc-primary-soft: rgba(74, 222, 128, .16);
+  --pc-primary-contrast: #0b1220;   /* ink for accent-filled buttons/badges */
+  --pc-focus-ring: var(--pc-primary);
+  --pc-focus-ring-soft: color-mix(in srgb, var(--pc-primary) 30%, transparent);
+  --pc-brand-ink: #f1f5f9;
+}
+
+/* --- Department Officer Portal — Slate & Blue --------------------------
+   Premium operations-dashboard look: a five-step surface ladder on a slate
+   base, a single electric-cyan accent reserved for navigation, links and
+   focus, and solid actions in a deeper blue so the accent stays a highlight.
+   This block is the ONLY place the officer portal's dark palette is defined;
+   the shared semantic ramp (status/priority/feedback) above is untouched, so
+   critical/high/medium/low keep their meaning. */
+html[data-theme="dark"] body[data-role="officer"] {
+  /* Surface ladder: page < chrome < card < elevated < hover */
+  --pc-body-bg: #0f172a;      /* page background (darkest) */
+  --pc-brand-bg: #172235;     /* navbar / header / hero / footer chrome */
+  --pc-sidebar-bg: #172235;   /* sidebar chrome */
+  --pc-surface: #1e293b;      /* cards, panels, table shells */
+  --pc-surface-2: #202e43;    /* elevated: dropdowns, modals, skeletons */
+  --pc-hover-bg: #26364d;     /* row / nav-link / selected navigation */
+  --pc-input-bg: #111c2f;     /* form wells, recessed under the card */
+
+  /* Text ramp for this portal (the shared dark ramp is unchanged) */
+  --pc-text: #f1f5f9;
+  --pc-text-muted: #cbd5e1;
+  --pc-text-faint: #94a3b8;
+
+  /* Restrained borders: page hairline, one step up for controls */
+  --pc-border: #334155;
+  --pc-border-strong: #475569;
+
+  /* Accent: the existing officer-blue hue on active nav, links and focus rings. */
+  --pc-primary: #38bdf8;            /* existing officer-blue hue, contrast-adjusted */
+  --pc-primary-strong: #7dd3fc;
+  --pc-primary-soft: rgba(56, 189, 248, .16);
+  --pc-primary-contrast: #0f172a;   /* ink on accent-filled chips */
+  --pc-focus-ring: var(--pc-primary);
+  --pc-focus-ring-soft: color-mix(in srgb, var(--pc-primary) 30%, transparent);
+  --pc-brand-ink: #f1f5f9;
+}
+
+/* --- Officer Portal — component refinements the tokens cannot express ----
+   Everything here is scoped to body[data-role="officer"] in dark mode, so the
+   citizen and admin portals are provably untouched.
+
+   1. Solid primary buttons use the deeper blue pair, not the cyan accent —
+      that is what keeps the accent meaningful. #0284c7 with a white label
+      measures 4.10:1, just under WCAG AA, so the base sits one step deeper
+      (4.87:1); the requested hover tone is used as given (5.93:1).
+   2. Overlays lift to the elevated surface, above both page and cards.
+   3. table-hover paints the CELLS, so it must carry the hover token itself
+      or the row rule underneath it would never be seen.
+   4. Selected navigation takes the requested hover/selected tone; the cyan
+      rail and label stay the active indicator.
+   5. Placeholders and disabled/readonly fields drop to the muted tone, so
+      real input stays distinct from both. */
+html[data-theme="dark"] body[data-role="officer"] .pc-btn-primary {
+  background: #0277b5;
+  border-color: #0277b5;
+  color: #fff;
+}
+html[data-theme="dark"] body[data-role="officer"] .pc-btn-primary:hover:not(:disabled) {
+  background: #0369a1;
+  border-color: #0369a1;
+  color: #fff;
+}
+html[data-theme="dark"] body[data-role="officer"] .dropdown-menu,
+html[data-theme="dark"] body[data-role="officer"] .pc-modal .modal-content {
+  background-color: var(--pc-surface-2);
+}
+html[data-theme="dark"] body[data-role="officer"] .pc-table {
+  --bs-table-hover-bg: var(--pc-hover-bg);
+}
+html[data-theme="dark"] body[data-role="officer"] .pc-sidebar-nav .pc-sidebar-link.active {
+  background: var(--pc-hover-bg);
+}
+html[data-theme="dark"] body[data-role="officer"] .form-control::placeholder {
+  color: var(--pc-text-faint);
+}
+html[data-theme="dark"] body[data-role="officer"] .form-control:disabled,
+html[data-theme="dark"] body[data-role="officer"] .form-select:disabled,
+html[data-theme="dark"] body[data-role="officer"] .form-control[readonly] {
+  color: var(--pc-text-faint);
+}
+
+/* --- Super Admin Portal — Charcoal & Violet ---------------------------- */
+html[data-theme="dark"] body[data-role="admin"] {
+  --pc-body-bg: #12121c;      /* page */
+  --pc-brand-bg: #181824;     /* navbar / header / hero / footer chrome */
+  --pc-sidebar-bg: #181824;   /* sidebar chrome */
+  --pc-surface: #1c1c2b;      /* cards, panels, table shells */
+  --pc-surface-2: #29293d;    /* elevated surface (above a card) */
+  --pc-hover-bg: #29293d;     /* row / link hover */
+  --pc-input-bg: #29293d;     /* form-control + form-select wells */
+  --pc-border: #36364d;
+  --pc-border-strong: #4a4a68;
+  --pc-primary: #a78bfa;            /* existing admin-violet hue, contrast-adjusted */
+  --pc-primary-strong: #c4b5fd;
+  --pc-primary-soft: rgba(167, 139, 250, .18);
+  --pc-primary-contrast: #17111f;
+  --pc-focus-ring: var(--pc-primary);
+  --pc-focus-ring-soft: color-mix(in srgb, var(--pc-primary) 30%, transparent);
+  --pc-brand-ink: #f1f5f9;
+}
+
+/* ------------------------------------------------------------------
+   16b. STATUS + PRIORITY BADGES ON DARK
+   The light badges use pale fills with dark ink; on dark surfaces they are
+   re-pointed to translucent fills with bright ink. Priority badges keep a
+   solid fill (they must stay the loudest element) using the shared semantic
+   colors, with the dark `--pc-solid-ink` label so the contrast survives a
+   bright fill (6.8:1 critical, 9.7:1 low). Review/resolved/rejected derive
+   their tint from the semantic token, so one value drives both themes.
+   Every badge also carries its text label, so meaning never depends on
+   color alone.
+------------------------------------------------------------------ */
+html[data-theme="dark"] .pc-status-submitted      { color: var(--pc-status-submitted);      background: rgba(148, 163, 184, .16); border-color: rgba(148, 163, 184, .38); }
+html[data-theme="dark"] .pc-status-analyzed       { color: var(--pc-status-analyzed);       background: rgba(129, 140, 248, .18); border-color: rgba(129, 140, 248, .42); }
+html[data-theme="dark"] .pc-status-assigned       { color: var(--pc-status-assigned);       background: rgba(34, 211, 238, .16);  border-color: rgba(34, 211, 238, .40); }
+html[data-theme="dark"] .pc-status-review         { color: var(--pc-status-review);         background: color-mix(in srgb, var(--pc-warning) 18%, transparent); border-color: color-mix(in srgb, var(--pc-warning) 42%, transparent); }
+html[data-theme="dark"] .pc-status-inprogress     { color: var(--pc-status-inprogress);     background: rgba(96, 165, 250, .18);  border-color: rgba(96, 165, 250, .42); }
+html[data-theme="dark"] .pc-status-resolved       { color: var(--pc-status-resolved);       background: color-mix(in srgb, var(--pc-success) 16%, transparent); border-color: color-mix(in srgb, var(--pc-success) 40%, transparent); }
+html[data-theme="dark"] .pc-status-closed         { color: var(--pc-status-closed);         background: rgba(148, 163, 184, .14); border-color: rgba(148, 163, 184, .34); }
+html[data-theme="dark"] .pc-status-rejected       { color: var(--pc-status-rejected);       background: color-mix(in srgb, var(--pc-danger-ink) 16%, transparent); border-color: color-mix(in srgb, var(--pc-danger-ink) 42%, transparent); }
+html[data-theme="dark"] .pc-status-reviewrequired { color: var(--pc-status-reviewrequired); background: rgba(192, 132, 252, .18); border-color: rgba(192, 132, 252, .44); }
+
+html[data-theme="dark"] .pc-priority-critical { background: var(--pc-priority-critical); border-color: var(--pc-priority-critical); color: var(--pc-solid-ink); }
+html[data-theme="dark"] .pc-priority-high     { background: var(--pc-priority-high);     border-color: var(--pc-priority-high);     color: var(--pc-solid-ink); }
+html[data-theme="dark"] .pc-priority-medium   { background: var(--pc-priority-medium);   border-color: var(--pc-priority-medium);   color: var(--pc-solid-ink); }
+html[data-theme="dark"] .pc-priority-low      { background: var(--pc-priority-low);      border-color: var(--pc-priority-low);      color: var(--pc-solid-ink); }
+html[data-theme="dark"] .pc-badge-neutral     { background: var(--pc-surface-2); border-color: var(--pc-border); color: var(--pc-text-muted); }
+
+/* ------------------------------------------------------------------
+   16c. COMPONENTS THAT HARD-CODE LIGHT SURFACES
+   Each of these used a literal light color in the light theme; on dark they
+   are re-pointed at the dark tokens so no panel, row or state stays white.
+------------------------------------------------------------------ */
+html[data-theme="dark"] .pc-table > tbody tr:hover { background: var(--pc-hover-bg); }
+html[data-theme="dark"] .pc-page-btn:hover:not(:disabled):not(.active) { background: var(--pc-hover-bg); }
+html[data-theme="dark"] .pc-skeleton {
+  background: linear-gradient(90deg, var(--pc-surface) 25%, var(--pc-surface-2) 50%, var(--pc-surface) 75%);
+  background-size: 200% 100%;
+}
+html[data-theme="dark"] .pc-notif-icon { background: color-mix(in srgb, var(--pc-primary) 18%, transparent); }
+html[data-theme="dark"] .pc-notif-row.pc-notif-row-unread { background: color-mix(in srgb, var(--pc-primary) 12%, transparent); }
+
+html[data-theme="dark"] .pc-alert-success { background: var(--pc-success-soft); border-color: color-mix(in srgb, var(--pc-success) 40%, transparent); color: #a7f3d0; }
+html[data-theme="dark"] .pc-alert-info    { background: var(--pc-info-soft);    border-color: color-mix(in srgb, var(--pc-info) 40%, transparent);    color: #bae6fd; }
+html[data-theme="dark"] .pc-alert-warning { background: var(--pc-warning-soft); border-color: color-mix(in srgb, var(--pc-warning) 42%, transparent); color: var(--pc-warning-ink); }
+html[data-theme="dark"] .pc-alert-danger  { background: var(--pc-danger-soft);  border-color: color-mix(in srgb, var(--pc-danger-ink) 42%, transparent); color: #fecaca; }
+
+/* Navbar controls on a dark surface: keep the chips/inputs legible and the
+   hamburger visible (Bootstrap's default toggler icon is a dark SVG). */
+html[data-theme="dark"] .pc-navbar .navbar-toggler:not(.collapsed),
+html[data-theme="dark"] .pc-navbar .navbar-toggler { border-color: rgba(255, 255, 255, .35); }
+html[data-theme="dark"] .pc-navbar .navbar-toggler-icon {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(255,255,255,0.85)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}
+html[data-theme="dark"] .pc-navbar .pc-lang-input option { color: var(--pc-text); background: var(--pc-surface); }
+
+/* Landing page: its own navbar buttons, hero gradient and footer were tuned
+   for a saturated brand bar. On dark they follow the brand surface tokens. */
+html[data-theme="dark"] .pc-navbar .pc-btn-primary { background: var(--pc-primary); color: var(--pc-primary-contrast); border-color: var(--pc-primary); }
+html[data-theme="dark"] .pc-navbar .pc-btn-primary:hover { background: var(--pc-primary-strong); color: var(--pc-primary-contrast); }
+html[data-theme="dark"] .pc-navbar .pc-btn-secondary { background: rgba(255, 255, 255, .10); color: var(--pc-brand-ink); border-color: rgba(255, 255, 255, .38); }
+html[data-theme="dark"] .pc-navbar .pc-btn-secondary:hover { background: rgba(255, 255, 255, .18); color: var(--pc-brand-ink); }
+html[data-theme="dark"] .pc-hero { background: linear-gradient(180deg, var(--pc-surface-2) 0%, var(--pc-body-bg) 100%); }
+html[data-theme="dark"] .pc-hero p.lead { color: var(--pc-text-muted); }
+html[data-theme="dark"] .pc-hero .pc-eyebrow { background: color-mix(in srgb, var(--pc-primary) 14%, transparent); border-color: color-mix(in srgb, var(--pc-primary) 35%, transparent); color: var(--pc-text); }
+html[data-theme="dark"] .pc-footer { background: var(--pc-brand-bg); color: var(--pc-text-muted); }
+html[data-theme="dark"] .pc-footer .pc-footer-legal { border-top-color: var(--pc-border); color: var(--pc-text-faint); }
+
+/* ------------------------------------------------------------------
+   16d. THEME TOGGLE (injected by js/theme.js into the navbar)
+   Same visual language as the language selector and the role chip: a small
+   translucent control that reads on the brand bar in light mode and on the
+   dark navbar in dark mode.
+------------------------------------------------------------------ */
+.pc-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  flex: none;
+  border-radius: var(--pc-radius);
+  background: rgba(255, 255, 255, .15);
+  border: 1px solid rgba(255, 255, 255, .35);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+}
+
+.pc-theme-toggle:hover { background: rgba(255, 255, 255, .26); }
+.pc-theme-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.pc-theme-toggle svg { width: 1.1rem; height: 1.1rem; display: block; }
+
+/* Auth cards / pages without a brand bar: the translucent white button would
+   disappear on a light card, so the control switches to card colors there. */
+.pc-theme-toggle.pc-theme-toggle-on-card {
+  background: var(--pc-body-bg);
+  border-color: var(--pc-border-strong);
+  color: var(--pc-text-muted);
+}
+.pc-theme-toggle.pc-theme-toggle-on-card:hover { background: var(--pc-primary-soft); color: var(--pc-primary); }
+
+/* ------------------------------------------------------------------
+   16e. VENDORED BOOTSTRAP PRIMITIVES
+   Bootstrap 5.3 themes its own components from `data-bs-theme` (set by
+   theme-init.js), but its dark neutral (#212529 / #495057) belongs to no
+   portal palette and is identical in all three portals. These rules re-point
+   the primitives this project actually uses — form controls, check inputs,
+   dropdowns, modals, tables — at the portal tokens, so a dark citizen page
+   and a dark admin page are visibly two different products.
+------------------------------------------------------------------ */
+html[data-theme="dark"] .form-control,
+html[data-theme="dark"] .form-select {
+  background-color: var(--pc-input-bg);
+  border-color: var(--pc-border-strong);
+  color: var(--pc-text);
+}
+/* The placeholder must stay readable: the muted token is 6.6:1 on an input
+   well, while Bootstrap's dark rgba(255,255,255,.5) only reaches ~3.6:1. */
+html[data-theme="dark"] .form-control::placeholder { color: var(--pc-text-muted); opacity: 1; }
+/* Disabled/readonly controls keep the token pair instead of compounding
+   Bootstrap's own opacity on top of an already-dim color. */
+html[data-theme="dark"] .form-control:disabled,
+html[data-theme="dark"] .form-select:disabled,
+html[data-theme="dark"] .form-control[readonly] {
+  background-color: color-mix(in srgb, var(--pc-input-bg) 55%, var(--pc-surface));
+  color: var(--pc-text-muted);
+  opacity: 1;
+}
+html[data-theme="dark"] .form-check-input { background-color: var(--pc-input-bg); border-color: var(--pc-border-strong); }
+html[data-theme="dark"] .form-check-input:checked { background-color: var(--pc-primary); border-color: var(--pc-primary); }
+html[data-theme="dark"] .form-check-input:focus { box-shadow: 0 0 0 .2rem var(--pc-focus-ring-soft); }
+
+html[data-theme="dark"] .dropdown-menu {
+  background-color: var(--pc-surface);
+  border-color: var(--pc-border);
+  color: var(--pc-text);
+  box-shadow: var(--pc-shadow-lg);
+}
+html[data-theme="dark"] .dropdown-item { color: var(--pc-text); }
+html[data-theme="dark"] .dropdown-item:hover,
+html[data-theme="dark"] .dropdown-item:focus { background-color: var(--pc-hover-bg); color: var(--pc-text); }
+html[data-theme="dark"] .dropdown-item.active,
+html[data-theme="dark"] .dropdown-item:active { background-color: var(--pc-primary-soft); color: var(--pc-primary-strong); }
+html[data-theme="dark"] .dropdown-header { color: var(--pc-text-muted); }
+html[data-theme="dark"] .dropdown-divider { border-top-color: var(--pc-border); }
+
+/* The notification bell's unread count is Bootstrap's `.bg-danger` (#dc3545),
+   which belongs to no portal palette and glares against dark chrome. On dark
+   it becomes the shared critical color with the dark solid ink (6.8:1). The
+   vendor class sets its background with `!important`, so this must too. */
+html[data-theme="dark"] .pc-navbar .badge.bg-danger {
+  background-color: var(--pc-critical) !important;
+  color: var(--pc-solid-ink);
+}
+
+html[data-theme="dark"] .pc-modal .modal-content { background-color: var(--pc-surface); color: var(--pc-text); }
+/* A dark modal needs a stronger scrim than Bootstrap's .5 to separate from
+   an already-dark page. */
+html[data-theme="dark"] .modal-backdrop.show { opacity: .72; }
+
+/* Bootstrap paints its own table variables; point them at the portal surface
+   so header, text, borders and hover never fall back to the vendored gray. */
+html[data-theme="dark"] .pc-table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--pc-text);
+  --bs-table-border-color: var(--pc-border);
+  --bs-table-hover-bg: var(--pc-surface-2);
+  --bs-table-hover-color: var(--pc-text);
+}

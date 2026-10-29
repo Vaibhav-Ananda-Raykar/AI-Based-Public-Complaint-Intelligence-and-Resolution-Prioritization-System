@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Citizen Dashboard — Public Complaint Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    /* Page-scoped table fit: dates/priority stay on one line (design tokens only) */
+    #recent-table-wrap td:nth-child(4),
+    #recent-table-wrap td:nth-child(7) { white-space: nowrap; }
+    #recent-rows td { padding-left: .6rem; padding-right: .6rem; }
+    /* Small screens: scroll the table sideways instead of crushing 8 columns */
+    @media (max-width: 767.98px) {
+      #recent-table-wrap table { min-width: 46rem; }
+    }
+  </style>
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="citizen">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="pc-navbar navbar navbar-expand-lg" aria-label="Main">
+    <div class="container-fluid">
+      <button class="btn pc-btn pc-btn-ghost text-white d-lg-none" type="button"
+              data-pc-sidebar-toggle aria-expanded="false"
+              aria-label="Toggle navigation menu">☰</button>
+      <a class="navbar-brand d-flex align-items-center" href="landing.html">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="pc-role-chip" data-pc-role-chip>Citizen</span>
+
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white position-relative" type="button"
+                  data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                  id="pc-notif-bell" aria-label="Notifications">
+            🔔
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="nav-unread-count" hidden>
+              0<span class="visually-hidden">unread notifications</span>
+            </span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-0 pc-notif-menu">
+            <h6 class="dropdown-header">Notifications</h6>
+            <ul class="list-unstyled mb-0" id="nav-notification-list"></ul>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item text-center pc-meta" type="button" id="nav-mark-all-read">Mark all as read</button>
+            <a class="dropdown-item text-center pc-meta" href="citizen-notifications.html">View all notifications</a>
+          </div>
+        </div>
+
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white" type="button"
+                  data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="pc-brand-glyph" aria-hidden="true" id="pc-user-initials">AS</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header"><span id="pc-user-name">Aarav Sharma</span></h6></li>
+            <li><a class="dropdown-item" href="citizen-profile.html">Profile</a></li>
+            <li><a class="dropdown-item" href="citizen-settings.html">Settings</a></li>
+            <li><a class="dropdown-item" href="citizen-reset-password.html">Change password</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="landing.html">Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="pc-app-shell">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="pc-sidebar" aria-label="Citizen navigation">
+      <nav class="pc-sidebar-nav">
+        <div class="pc-sidebar-label">Citizen</div>
+        <a class="pc-sidebar-link active" href="citizen-dashboard.html" aria-current="page">
+          <span class="pc-sidebar-glyph">▦</span> Dashboard</a>
+        <a class="pc-sidebar-link" href="citizen-submit-complaint.html">
+          <span class="pc-sidebar-glyph">✚</span> Submit Complaint</a>
+        <a class="pc-sidebar-link" href="citizen-my-complaints.html">
+          <span class="pc-sidebar-glyph">☰</span> My Complaints</a>
+        <a class="pc-sidebar-link" href="citizen-notifications.html">
+          <span class="pc-sidebar-glyph">🔔</span> Notifications
+          <span class="pc-badge pc-badge-neutral ms-auto" id="sidebar-unread" hidden>0 new</span></a>
+
+        <div class="pc-sidebar-label">Account</div>
+        <a class="pc-sidebar-link" href="citizen-profile.html">
+          <span class="pc-sidebar-glyph">👤</span> Profile</a>
+        <a class="pc-sidebar-link" href="citizen-settings.html">
+          <span class="pc-sidebar-glyph">⚙</span> Settings</a>
+      </nav>
+      <div class="pc-sidebar-footer">
+        Citizen Portal · live data
+      </div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="pc-app-main" id="main-content">
+
+      <!-- Welcome section -->
+      <header class="pc-page-header pc-flex-between" id="welcome">
+        <div>
+          <h1 id="welcome-title">Welcome back</h1>
+          <p>Here is the current state of your complaints.</p>
+        </div>
+        <div class="d-none d-md-flex gap-2">
+          <a class="pc-btn pc-btn-primary" href="citizen-submit-complaint.html">✚ Submit Complaint</a>
+          <a class="pc-btn pc-btn-secondary" href="citizen-my-complaints.html">View My Complaints</a>
+        </div>
+      </header>
+
+      <!-- Quick actions (mobile: buttons move below the header) -->
+      <div class="d-flex d-md-none gap-2 mb-3">
+        <a class="pc-btn pc-btn-primary flex-fill" href="citizen-submit-complaint.html">✚ Submit Complaint</a>
+        <a class="pc-btn pc-btn-secondary flex-fill" href="citizen-my-complaints.html">My Complaints</a>
+      </div>
+
+      <!-- ===================== SUMMARY CARDS ===================== -->
+      <section aria-labelledby="summary-title" class="mb-4">
+        <h2 class="visually-hidden" id="summary-title">Complaint summary</h2>
+        <div class="row g-3" id="summary-cards"></div>
+      </section>
+
+      <!-- ===================== DASHBOARD SECTIONS =====================
+           One normal-flow stack: Recent Complaints → Notifications → Status
+           Guide. The 24px/20px gap belongs to .pc-dash-stack, so the cards
+           never touch and no card carries its own bottom margin. -->
+      <div class="pc-dash-stack">
+
+        <!-- ===================== RECENT COMPLAINTS ===================== -->
+        <section class="pc-card" aria-labelledby="recent-title" id="complaints">
+          <div class="pc-card-header">
+            <span id="recent-title">Recent Complaints</span>
+            <span class="pc-badge pc-badge-neutral" id="recent-count"></span>
+          </div>
+          <div class="pc-table-wrap" style="border:0;border-radius:0;box-shadow:none" id="recent-table-wrap">
+            <table class="pc-table table table-hover align-middle">
+              <caption class="visually-hidden">Your five most recent complaints</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Complaint ID</th>
+                  <th scope="col">Complaint</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Priority</th>
+                  <th scope="col">Department</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Date</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody id="recent-rows"></tbody>
+            </table>
+          </div>
+          <div class="pc-card-footer pc-flex-between">
+            <span class="pc-meta" id="recent-footer-note"></span>
+            <a class="pc-btn pc-btn-secondary pc-btn-sm" href="citizen-my-complaints.html">View all complaints</a>
+          </div>
+        </section>
+
+        <!-- ===================== EMPTY STATE ===================== -->
+        <section class="pc-card" aria-labelledby="empty-title" id="empty-state-card" hidden>
+          <div class="pc-card-header"><span id="empty-title">My Complaints</span></div>
+          <div class="pc-card-body">
+            <div class="pc-empty">
+              <div class="pc-empty-glyph" aria-hidden="true">🗂</div>
+              <h3>No complaints yet</h3>
+              <p>When you report an issue — a pothole, a water leak, a broken street light —<br>
+                 it will appear here with its status and priority.</p>
+              <a class="pc-btn pc-btn-primary" href="citizen-submit-complaint.html">Submit your first complaint</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== NOTIFICATIONS (compact preview) =====================
+             Only the newest few alerts appear here (`data-notification-limit`), which
+             is the same panel + shared module the staff dashboards use, so the three
+             portals behave identically. The complete, filterable feed lives on
+             citizen-notifications.html — the full list is never duplicated here. -->
+        <section class="pc-card" aria-labelledby="notif-title" id="notifications">
+          <div class="pc-card-header">
+            <span id="notif-title">Notifications</span>
+            <div class="d-flex gap-2">
+              <a class="pc-btn pc-btn-ghost pc-btn-sm" href="citizen-notifications.html">View all</a>
+              <button class="pc-btn pc-btn-ghost pc-btn-sm" type="button" id="mark-all-read">Mark all as read</button>
+            </div>
+          </div>
+          <ul class="list-unstyled mb-0" id="page-notification-list" data-notification-limit="5"></ul>
+        </section>
+
+        <!-- ===================== STATUS GUIDE ===================== -->
+        <!-- Status legend -->
+        <section class="pc-card" aria-labelledby="legend-title" id="status-guide">
+          <div class="pc-card-header"><span id="legend-title">Status Guide</span></div>
+          <div class="pc-card-body">
+            <p class="pc-meta mb-2">What each status means for your complaint:</p>
+            <div class="d-flex flex-wrap gap-2" id="status-legend"></div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Demo controls (kept for UI demos; hidden — real API data drives the page) -->
+      <div class="pc-card mt-4" id="demo-controls" hidden>
+        <div class="pc-card-body d-flex flex-wrap align-items-center gap-2">
+          <strong style="font-size:.85rem">Demo view:</strong>
+          <button class="pc-btn pc-btn-secondary pc-btn-sm" type="button" id="demo-with-data">With complaints</button>
+          <button class="pc-btn pc-btn-secondary pc-btn-sm" type="button" id="demo-empty">New user (empty state)</button>
+          <span class="pc-meta">Toggles between a citizen with complaints and one who has none.</span>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth-api.js"></script>
+  <script src="js/notifications-page.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script>
+    /* Citizen dashboard rendering from the live API: this citizen's own
+       complaints (/api/complaints is scoped server-side to the signed-in
+       account) plus their own notifications. No sample data is involved. */
+    (function () {
+      "use strict";
+
+      /* Demo scoping: this citizen's complaints only (the backend enforces
+         ownership later; the queue pages of other citizens stay hidden). */
+      var complaints = [];
+      function mapComplaint(c) { return {id:c.id,title:String(c.description || "").slice(0,90),description:c.description,location:c.location,category:c.category,department:c.department,priority:c.priorityLevel,priorityScore:c.priorityScore,status:String(c.status||"").toLowerCase(),submittedOn:c.createdAt,updatedOn:c.updatedAt}; }
+
+      /* ---------- Status badges shown on this page ---------- */
+      var DASHBOARD_STATUSES = ["submitted", "pending_analysis", "under_review", "in_progress", "resolved", "closed"];
+
+      /* ---------- Summary cards ---------- */
+      function countByStatus(list, statuses) {
+        return list.filter(function (c) { return statuses.indexOf(c.status) >= 0; }).length;
+      }
+      var pendingStatuses = ["submitted", "pending_analysis", "analyzed", "assigned", "under_review", "review_required"];
+      var summary = [
+        { label: "Total Complaints", value: complaints.length, hint: "all time", tone: "" },
+        { label: "Pending", value: countByStatus(complaints, pendingStatuses), hint: "awaiting action", tone: "" },
+        { label: "In Progress", value: countByStatus(complaints, ["in_progress"]), hint: "with departments", tone: "" },
+        { label: "Resolved", value: countByStatus(complaints, ["resolved", "closed"]), hint: "including closed", tone: "" }
+      ];
+      var summaryRow = document.getElementById("summary-cards");
+      summary.forEach(function (s) {
+        var col = document.createElement("div");
+        col.className = "col-6 col-lg-3";
+        col.innerHTML =
+          '<div class="pc-card pc-card-body pc-stat-card">' +
+            '<span class="pc-stat-label">' + s.label + '</span>' +
+            '<span class="pc-stat-value">' + s.value + '</span>' +
+            '<span class="pc-stat-hint">' + s.hint + '</span>' +
+          '</div>';
+        summaryRow.appendChild(col);
+      });
+
+      /* ---------- Recent complaints table ---------- */
+      var DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+      function formatDateOnly(value) {
+        return DATE_ONLY.test(value) ? pc.formatDate(value) : value;
+      }
+
+      function renderTable(list) {
+        var tbody = document.getElementById("recent-rows");
+        tbody.innerHTML = "";
+        list.forEach(function (c) {
+          var tr = document.createElement("tr");
+          tr.innerHTML =
+            '<td class="pc-id">' + pc.escapeHtml(c.id) + '</td>' +
+            '<td style="max-width:13rem"><strong style="font-size:.875rem">' + pc.escapeHtml(pc.systemText(c.title)) + '</strong></td>' +
+            '<td class="pc-meta">' + pc.escapeHtml(c.category) + '</td>';
+
+          var tdPriority = document.createElement("td");
+          tdPriority.appendChild(c.priority ? pc.badge(c.priority, { priority: true })
+                                            : document.createTextNode("—"));
+
+          var tdStatus = document.createElement("td");
+          tdStatus.appendChild(pc.badge(c.status));
+
+          var tdDept = document.createElement("td");
+          tdDept.className = "pc-meta";
+          tdDept.textContent = c.department;
+          var tdDate = document.createElement("td");
+          tdDate.className = "pc-meta";
+          tdDate.textContent = formatDateOnly(c.submittedOn);
+          var tdAction = document.createElement("td");
+          var link = document.createElement("a");
+          link.className = "pc-btn pc-btn-outline pc-btn-sm";
+          link.href = "citizen-complaint-detail.html?id=" + encodeURIComponent(c.id);
+          link.textContent = pc.t("common.view", null, "View");
+          link.setAttribute("aria-label", pc.t("citizen.viewComplaintAria", { id: c.id }, "View complaint " + c.id));
+          tdAction.appendChild(link);
+
+          /* Header order: ID, Complaint, Category, Priority, Department, Status, Date, Action */
+          tr.appendChild(tdPriority);
+          tr.appendChild(tdDept);
+          tr.appendChild(tdStatus);
+          tr.appendChild(tdDate);
+          tr.appendChild(tdAction);
+          tbody.appendChild(tr);
+        });
+        document.getElementById("recent-count").textContent =
+          pc.t("citizen.recentCountShown", { count: list.length }, list.length + " shown");
+        document.getElementById("recent-footer-note").textContent =
+          pc.t("citizen.showingRecent", { count: list.length },
+               "Showing your " + list.length + " most recent complaints.");
+      }
+
+      /* ---------- Notifications ----------
+         Rendered by the shared js/notifications-page.js module (the same one the
+         admin and officer dashboards use), which honours `data-notification-limit`
+         on #page-notification-list and therefore shows a short preview instead of
+         the whole feed. The navbar bell + unread badge are wired centrally by
+         auth-guard.js; read/unread changes persist via POST /api/notifications/read,
+         and the badge always counts the complete feed, never just the preview. */
+
+      /* ---------- Status guide ----------
+         Built through the shared pc.statusGuide helper so the badges read
+         exactly like the ones in the table, and rebuilt on every language
+         change (a legend built before the catalogs loaded would keep the
+         English labels forever). */
+      function renderLegend() {
+        pc.statusGuide("status-legend", DASHBOARD_STATUSES);
+      }
+      renderLegend();
+
+      /* ---------- Empty state vs. data state ---------- */
+      var tableCard = document.getElementById("complaints");
+      var emptyCard = document.getElementById("empty-state-card");
+
+      function showState(empty) {
+        tableCard.hidden = empty;
+        emptyCard.hidden = !empty;
+        if (!empty) { renderTable(complaints.slice(0, 5)); }
+      }
+
+
+      /* Summary tiles for the live list. A named renderer (rather than an
+         inline build) so a language change rebuilds the same tiles with
+         localized wording over the very same numbers. */
+      function renderSummary() {
+        var box = document.getElementById("summary-cards");
+        box.innerHTML = "";
+        var tiles = [
+          { label: pc.t("dashboard.totalComplaints", null, "Total Complaints"),
+            value: complaints.length, hint: pc.t("ui.all_time", null, "all time") },
+          { label: pc.t("dashboard.pending", null, "Pending"),
+            value: countByStatus(complaints, pendingStatuses),
+            hint: pc.t("ui.awaiting_action", null, "awaiting action") },
+          { label: pc.t("dashboard.inProgress", null, "In Progress"),
+            value: countByStatus(complaints, ["in_progress"]),
+            hint: pc.t("ui.with_departments", null, "with departments") },
+          { label: pc.t("dashboard.resolved", null, "Resolved"),
+            value: countByStatus(complaints, ["resolved", "closed"]),
+            hint: pc.t("ui.including_closed", null, "including closed") }
+        ];
+        tiles.forEach(function (t) {
+          var col = document.createElement("div");
+          col.className = "col-6 col-lg-3";
+          col.innerHTML =
+            '<div class="pc-card pc-card-body pc-stat-card">' +
+              '<span class="pc-stat-label">' + t.label + '</span>' +
+              '<span class="pc-stat-value">' + t.value + '</span>' +
+              '<span class="pc-stat-hint">' + t.hint + '</span>' +
+            '</div>';
+          box.appendChild(col);
+        });
+      }
+
+      function renderRecent() {
+        renderTable(complaints.slice().sort(function (a, b) {
+          return new Date(b.submittedOn) - new Date(a.submittedOn);
+        }).slice(0, 5));
+      }
+
+      async function refreshLiveDashboard() {
+        try {
+          complaints = (await pcApi.complaints({})).map(mapComplaint);
+          renderSummary();
+          renderRecent();
+        } catch (e) {
+          pc.toast(e.message, { type: "danger", title: pc.t("ui.unable_to_load_dashboard", null, "Unable to load dashboard") });
+        }
+      }
+      /* Personalize the greeting from the signed-in session */
+      var sessionUser = (pcApi.session() || {}).user || {};
+      /* Greeting: the surrounding wording comes from the catalog so it reads
+         correctly in every language; the first name is data and is shown
+         exactly as registered. */
+      function renderGreeting() {
+        document.getElementById("welcome-title").textContent =
+          pc.t("citizen.welcomeBack", null, "Welcome back") +
+          (sessionUser.fullName ? ", " + sessionUser.fullName.split(" ")[0] : "");
+      }
+      renderGreeting();
+
+      /* Composed text (greeting, counts, table buttons) is not a catalog key
+         once the data is appended, so these renderers re-run on every language
+         change instead of relying on the DOM pass. */
+      pc.i18n.onLangChange(function () {
+        renderGreeting();
+        renderLegend();
+        if (complaints && complaints.length) {
+          renderSummary();
+          renderRecent();
+        }
+      });
+
+      refreshLiveDashboard();
+
+      document.getElementById("demo-with-data").addEventListener("click", function () {
+        showState(false);
+        pc.toast("Showing the dashboard of a citizen with complaints.", { type: "info", title: "Demo" });
+      });
+      document.getElementById("demo-empty").addEventListener("click", function () {
+        showState(true);
+        pc.toast("Showing the empty state for a citizen with no complaints.", { type: "info", title: "Demo" });
+      });
+
+      /* ---------- Init ---------- */
+      showState(false);
+    })();
+  </script>
+</body>
+</html>

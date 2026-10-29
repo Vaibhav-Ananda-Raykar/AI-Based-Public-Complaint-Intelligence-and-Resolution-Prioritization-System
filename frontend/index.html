@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    /* index.html is the internal design-system reference page, not the entry
+       point — send visitors who open the frontend root to the landing page. */
+    window.location.replace("landing.html");
+  </script>
+  <title>Public Complaint Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="citizen" data-pc-role-preview>
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <!-- ===================== NAVBAR (reusable) ===================== -->
+  <nav class="pc-navbar navbar navbar-expand-lg">
+    <div class="container-fluid">
+      <button class="btn pc-btn pc-btn-ghost text-white d-lg-none" type="button"
+              data-pc-sidebar-toggle aria-expanded="false"
+              aria-label="Toggle navigation menu">☰</button>
+      <span class="navbar-brand d-flex align-items-center">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </span>
+
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="pc-role-chip" data-pc-role-chip>Citizen</span>
+
+        <!-- Notifications (reusable pattern) -->
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white position-relative" type="button"
+                  data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                  aria-label="Notifications (2 unread)">
+            🔔
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+              2<span class="visually-hidden">unread notifications</span>
+            </span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-0 pc-notif-menu">
+            <h6 class="dropdown-header">Notifications</h6>
+            <ul class="list-unstyled mb-0" id="notification-list"><!-- filled by sample-data demo --></ul>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item text-center pc-meta" type="button">View all notifications</button>
+          </div>
+        </div>
+
+        <!-- Role switcher — DEMO ONLY, removed in the real portals -->
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-sm pc-btn-secondary" type="button"
+                  data-bs-toggle="dropdown" aria-expanded="false">
+            Preview role ▾
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><button class="dropdown-item" type="button" data-pc-role-set="citizen">Citizen</button></li>
+            <li><button class="dropdown-item" type="button" data-pc-role-set="officer">Department Officer</button></li>
+            <li><button class="dropdown-item" type="button" data-pc-role-set="admin">Super Admin</button></li>
+          </ul>
+        </div>
+
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white" type="button"
+                  data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="pc-brand-glyph" aria-hidden="true">RK</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header">Ravi Kumar</h6></li>
+            <li><a class="dropdown-item" href="#profile">Profile</a></li>
+            <li><a class="dropdown-item" href="#settings">Settings</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="#logout">Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="pc-app-shell">
+    <!-- ===================== SIDEBAR (reusable) ===================== -->
+    <aside class="pc-sidebar" aria-label="Main navigation">
+      <nav class="pc-sidebar-nav">
+        <div class="pc-sidebar-label">Portal</div>
+        <a class="pc-sidebar-link active" href="#"><span class="pc-sidebar-glyph">▦</span> Dashboard</a>
+        <a class="pc-sidebar-link" href="#"><span class="pc-sidebar-glyph">✚</span> Submit Complaint</a>
+        <a class="pc-sidebar-link" href="#"><span class="pc-sidebar-glyph">☰</span> My Complaints</a>
+
+        <div class="pc-sidebar-label">Admin</div>
+        <a class="pc-sidebar-link" href="#"><span class="pc-sidebar-glyph">⚙</span> Departments</a>
+        <a class="pc-sidebar-link" href="#"><span class="pc-sidebar-glyph">👥</span> Users</a>
+
+        <div class="pc-sidebar-label">Support</div>
+        <a class="pc-sidebar-link" href="#"><span class="pc-sidebar-glyph">?</span> Help &amp; FAQ</a>
+      </nav>
+      <div class="pc-sidebar-footer">
+        Design System v1.0 — shared by Citizen, Officer and Admin portals.
+      </div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="pc-app-main" id="main-content">
+      <header class="pc-page-header">
+        <h1>UI Design System</h1>
+        <p>One component library, three role portals. Switch “Preview role” in the navbar to verify theming.</p>
+      </header>
+
+      <!-- Dashboard summary row: reuses stat cards + priority badges -->
+      <div class="row g-3 mb-4" id="stat-cards"><!-- filled by sample-data demo --></div>
+
+      <div class="row g-4">
+        <div class="col-12 col-xl-6">
+
+          <!-- ---------- BADGES ---------- -->
+          <section class="pc-card mb-4" aria-labelledby="h-badges">
+            <div class="pc-card-header"><span id="h-badges">Status &amp; Priority Badges</span></div>
+            <div class="pc-card-body">
+              <h6 class="pc-meta text-uppercase">Complaint statuses</h6>
+              <div class="d-flex flex-wrap gap-2 mb-3" id="status-badges"><!-- JS --></div>
+              <h6 class="pc-meta text-uppercase">Priorities</h6>
+              <div class="d-flex flex-wrap gap-2" id="priority-badges"><!-- JS --></div>
+              <p class="pc-form-hint mt-3">Badges are rendered by <code>pc.badge()</code> from
+                <code>design-system.js</code> — identical markup in all three portals.</p>
+            </div>
+          </section>
+
+          <!-- ---------- BUTTONS ---------- -->
+          <section class="pc-card mb-4" aria-labelledby="h-buttons">
+            <div class="pc-card-header"><span id="h-buttons">Buttons</span></div>
+            <div class="pc-card-body d-flex flex-wrap gap-2 align-items-center">
+              <button class="pc-btn pc-btn-primary" type="button">Primary</button>
+              <button class="pc-btn pc-btn-secondary" type="button">Secondary</button>
+              <button class="pc-btn pc-btn-outline" type="button">Outline</button>
+              <button class="pc-btn pc-btn-danger" type="button">Danger</button>
+              <button class="pc-btn pc-btn-ghost" type="button">Ghost</button>
+              <button class="pc-btn pc-btn-primary" type="button" disabled>Disabled</button>
+              <button class="pc-btn pc-btn-primary pc-btn-sm" type="button">Small</button>
+              <button class="pc-btn pc-btn-primary pc-btn-lg" type="button">Large</button>
+            </div>
+          </section>
+
+          <!-- ---------- ALERTS + TOASTS ---------- -->
+          <section class="pc-card mb-4" aria-labelledby="h-alerts">
+            <div class="pc-card-header"><span id="h-alerts">Alerts &amp; Notifications</span></div>
+            <div class="pc-card-body">
+              <div class="pc-alert pc-alert-success mb-2" role="status">
+                <div><strong>Success</strong>Complaint CMP-0006 was marked as resolved.</div>
+              </div>
+              <div class="pc-alert pc-alert-info mb-2" role="status">
+                <div><strong>Info</strong>AI analysis typically completes within a minute.</div>
+              </div>
+              <div class="pc-alert pc-alert-warning mb-2" role="status">
+                <div><strong>Warning</strong>This complaint is similar to 3 earlier complaints.</div>
+              </div>
+              <div class="pc-alert pc-alert-danger mb-3" role="status">
+                <div><strong>Error</strong>Could not reach the analysis service. Please try again.</div>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button class="pc-btn pc-btn-secondary pc-btn-sm" type="button" id="toast-success">Success toast</button>
+                <button class="pc-btn pc-btn-secondary pc-btn-sm" type="button" id="toast-info">Info toast</button>
+                <button class="pc-btn pc-btn-secondary pc-btn-sm" type="button" id="toast-warning">Warning toast</button>
+                <button class="pc-btn pc-btn-secondary pc-btn-sm" type="button" id="toast-danger">Error toast</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ---------- FORMS + SEARCH + FILTERS ---------- -->
+          <section class="pc-card mb-4" aria-labelledby="h-forms">
+            <div class="pc-card-header"><span id="h-forms">Forms, Search &amp; Filters</span></div>
+            <div class="pc-card-body">
+              <form class="pc-form" novalidate>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label required" for="f-title">Complaint title</label>
+                    <input class="form-control" id="f-title" type="text" placeholder="Short summary"
+                           maxlength="120" required>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="f-cat">Category</label>
+                    <select class="form-select" id="f-cat">
+                      <option value="">Select a category…</option>
+                    </select>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label required" for="f-desc">Description</label>
+                    <textarea class="form-control" id="f-desc" rows="3" required
+                              placeholder="Describe the issue (10–2000 characters)"></textarea>
+                    <div class="pc-form-hint">Include the exact location and when you noticed it.</div>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="f-loc">Location</label>
+                    <input class="form-control" id="f-loc" type="text" placeholder="Street / ward / landmark">
+                  </div>
+                  <div class="col-md-6 d-flex align-items-end gap-2">
+                    <button class="pc-btn pc-btn-primary" type="submit">Submit complaint</button>
+                    <button class="pc-btn pc-btn-secondary" type="reset">Clear</button>
+                  </div>
+                </div>
+              </form>
+
+              <hr class="pc-divider">
+
+              <div class="pc-filterbar">
+                <label class="visually-hidden" for="search-input">Search complaints</label>
+                <div class="pc-search flex-grow-1">
+                  <input class="form-control" id="search-input" type="search"
+                         placeholder="Search by ID, title or location…">
+                  <button class="pc-btn pc-btn-primary" type="button">Search</button>
+                </div>
+                <label class="visually-hidden" for="flt-status">Filter by status</label>
+                <select class="form-select" id="flt-status">
+                  <option value="">All statuses</option>
+                </select>
+                <label class="visually-hidden" for="flt-priority">Filter by priority</label>
+                <select class="form-select" id="flt-priority">
+                  <option value="">All priorities</option>
+                  <option value="critical">Critical</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select>
+                <button class="pc-btn pc-btn-ghost" type="button">Reset</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ---------- TIMELINE ---------- -->
+          <section class="pc-card mb-4" aria-labelledby="h-timeline">
+            <div class="pc-card-header"><span id="h-timeline">Complaint Timeline</span>
+              <span class="pc-id">CMP-0003</span></div>
+            <div class="pc-card-body">
+              <ol class="pc-timeline" id="timeline-demo"><!-- JS --></ol>
+            </div>
+          </section>
+
+        </div>
+        <div class="col-12 col-xl-6">
+
+          <!-- ---------- TABLE ---------- -->
+          <section class="pc-card mb-4" aria-labelledby="h-table">
+            <div class="pc-card-header"><span id="h-table">Complaint Table</span>
+              <span class="pc-badge pc-badge-neutral" id="table-count"></span>
+            </div>
+            <div class="pc-table-wrap">
+              <table class="pc-table table table-hover align-middle">
+                <caption class="visually-hidden">Sample complaints with status and priority</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Title</th>
+                    <th scope="col">Department</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Priority</th>
+                    <th scope="col">Updated</th>
+                  </tr>
+                </thead>
+                <tbody id="complaint-rows"><!-- JS --></tbody>
+              </table>
+            </div>
+            <div class="pc-pagination" id="pagination-demo"></div>
+          </section>
+
+          <!-- ---------- MODALS ---------- -->
+          <section class="pc-card mb-4" aria-labelledby="h-modals">
+            <div class="pc-card-header"><span id="h-modals">Modals</span></div>
+            <div class="pc-card-body d-flex flex-wrap gap-2">
+              <button class="pc-btn pc-btn-outline" type="button" data-bs-toggle="modal"
+                      data-bs-target="#confirm-modal">Confirm modal</button>
+              <button class="pc-btn pc-btn-outline" type="button" data-bs-toggle="modal"
+                      data-bs-target="#detail-modal">Detail modal</button>
+            </div>
+          </section>
+
+          <!-- ---------- EMPTY & LOADING STATES ---------- -->
+          <section class="pc-card mb-4" aria-labelledby="h-states">
+            <div class="pc-card-header"><span id="h-states">Empty &amp; Loading States</span></div>
+            <div class="pc-card-body">
+              <div class="pc-empty" role="status">
+                <div class="pc-empty-glyph" aria-hidden="true">🗂</div>
+                <h3>No complaints found</h3>
+                <p>Try changing the filters, or submit a new complaint.</p>
+                <button class="pc-btn pc-btn-primary pc-btn-sm" type="button">Submit a complaint</button>
+              </div>
+              <hr class="pc-divider">
+              <div class="pc-loading" role="status" aria-live="polite">
+                <span class="pc-spinner" aria-hidden="true"></span> Loading complaints…
+              </div>
+              <hr class="pc-divider">
+              <div aria-hidden="true">
+                <div class="pc-skeleton pc-skeleton-row"></div>
+                <div class="pc-skeleton pc-skeleton-row"></div>
+                <div class="pc-skeleton pc-skeleton-row" style="width: 80%"></div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+      <p class="pc-meta mt-4">
+        Accessibility: skip link, visible focus rings, labelled controls, status roles,
+        reduced-motion support. Verified reuse across Citizen / Officer / Admin via the
+        <code>data-role</code> theme switch.
+      </p>
+    </main>
+  </div>
+
+  <!-- ===================== MODALS (reusable) ===================== -->
+  <div class="modal fade pc-modal" id="confirm-modal" tabindex="-1" aria-labelledby="confirm-modal-title" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="confirm-modal-title">Reject complaint?</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-2">CMP-0008 will be marked <span class="pc-badge pc-status-rejected">Rejected</span> and the citizen will be notified.</p>
+          <label class="form-label required" for="reject-reason">Reason</label>
+          <select class="form-select" id="reject-reason">
+            <option>Not a municipal service request</option>
+            <option>Duplicate of an existing complaint</option>
+            <option>Insufficient information</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button class="pc-btn pc-btn-secondary" type="button" data-bs-dismiss="modal">Cancel</button>
+          <button class="pc-btn pc-btn-danger" type="button" data-bs-dismiss="modal">Reject complaint</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade pc-modal" id="detail-modal" tabindex="-1" aria-labelledby="detail-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="detail-modal-title">CMP-0002 — Street lights not working on Park Road</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="d-flex flex-wrap gap-2 mb-3">
+            <span class="pc-badge pc-status-analyzed">AI Analyzed</span>
+            <span class="pc-badge pc-priority-high">High</span>
+            <span class="pc-badge pc-badge-neutral">Electrical Department</span>
+          </div>
+          <p><strong>Description.</strong> Three consecutive street lights are out; the stretch is unsafe after 7 pm.</p>
+          <p class="pc-meta">Location: Park Road, Ward 7 · Submitted: 19 Sep 2026 · Updated: 20 Sep 2026</p>
+          <hr class="pc-divider">
+          <ol class="pc-timeline">
+            <li class="done"><div class="pc-timeline-marker"></div>
+              <div class="pc-timeline-body"><div class="pc-timeline-title">Complaint submitted</div>
+                <div class="pc-timeline-date">19 Sep 2026, 18:40</div></div></li>
+            <li class="current"><div class="pc-timeline-marker"></div>
+              <div class="pc-timeline-body"><div class="pc-timeline-title">Pending department assignment</div>
+                <div class="pc-timeline-date">AI analysis completed 20 Sep 2026</div></div></li>
+          </ol>
+        </div>
+        <div class="modal-footer">
+          <button class="pc-btn pc-btn-secondary" type="button" data-bs-dismiss="modal">Close</button>
+          <button class="pc-btn pc-btn-primary" type="button" data-bs-dismiss="modal">Assign department</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts mount into .pc-toast-stack automatically -->
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/sample-data.js"></script>
+  <script>
+    /* Showcase-only demo wiring — portal pages will reuse pc.* helpers with
+       real data later. Nothing here belongs to the design system itself. */
+    (function () {
+      "use strict";
+
+      /* Badges */
+      var statuses = ["submitted", "analyzed", "assigned", "under_review", "in_progress",
+                      "resolved", "closed", "rejected", "review_required"];
+      var statusWrap = document.getElementById("status-badges");
+      statuses.forEach(function (s) { statusWrap.appendChild(pc.badge(s)); });
+
+      var prioWrap = document.getElementById("priority-badges");
+      ["critical", "high", "medium", "low"].forEach(function (p) {
+        prioWrap.appendChild(pc.badge(p, { priority: true }));
+      });
+
+      /* Stat cards: real dashboard aggregates from the backend when it is
+         reachable; clearly-labeled demo values otherwise (no fake numbers
+         presented as live data). */
+      var statRow = document.getElementById("stat-cards");
+      function renderStatCards(statDef) {
+        statRow.innerHTML = "";
+        statDef.forEach(function (s) {
+          var col = document.createElement("div");
+          col.className = "col-6 col-lg-3";
+          col.innerHTML =
+            '<div class="pc-card pc-card-body pc-stat-card">' +
+              '<span class="pc-stat-label">' + s.label + '</span>' +
+              '<span class="pc-stat-value">' + s.value + '</span>' +
+              '<span class="pc-stat-hint">' + s.hint + '</span>' +
+            '</div>';
+          statRow.appendChild(col);
+        });
+      }
+      function demoStatDef() {
+        var stats = pcData.stats;
+        return [
+          { label: "Total complaints", value: stats.total, hint: "demo data" },
+          { label: "In progress", value: stats.inProgress, hint: "demo data" },
+          { label: "Resolved", value: stats.resolved, hint: "demo data" },
+          { label: "Critical open", value: stats.critical, hint: "demo data" }
+        ];
+      }
+      fetch("http://localhost:8080/api/complaints/stats")
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (api) {
+          if (!api || !api.success) { renderStatCards(demoStatDef()); return; }
+          var byStatus = {};
+          var byPriority = {};
+          api.byStatus.forEach(function (n) { byStatus[String(n.name).toLowerCase()] = n.count; });
+          api.byPriority.forEach(function (n) { byPriority[String(n.name).toLowerCase()] = n.count; });
+          renderStatCards([
+            { label: "Total complaints", value: api.total, hint: "stored in database" },
+            { label: "Analyzed", value: api.analyzed, hint: "AI priority scored" },
+            { label: "In progress", value: (byStatus.in_progress || 0) + (byStatus.under_review || 0),
+              hint: "across departments" },
+            { label: "Critical", value: byPriority.critical || 0, hint: "requires attention" }
+          ]);
+        })
+        .catch(function () { renderStatCards(demoStatDef()); });
+
+      /* This is a public landing page. The operational complaint-list API is
+         authenticated, so do not request private complaint records anonymously.
+         Keep the explicitly labelled showcase rows here; signed-in portals use
+         the live, role-scoped complaint API. */
+      var tbody = document.getElementById("complaint-rows");
+
+      function renderRows(page) {
+        var source = pcData.complaints;
+        tbody.innerHTML = "";
+        var pageSize = 5;
+        var start = (page - 1) * pageSize;
+        source.slice(start, start + pageSize).forEach(function (c) {
+          var tr = document.createElement("tr");
+          tr.innerHTML =
+            '<td class="pc-id">' + pc.escapeHtml(c.id) + '</td>' +
+            '<td>' + pc.escapeHtml(c.title) + '</td>' +
+            '<td class="pc-meta">' + pc.escapeHtml(c.department) + '</td>';
+          var tdStatus = document.createElement("td");
+          tdStatus.appendChild(pc.badge(c.status));
+          var tdPrio = document.createElement("td");
+          tdPrio.appendChild(c.priority ? pc.badge(c.priority, { priority: true })
+                                        : document.createTextNode("—"));
+          var tdUpd = document.createElement("td");
+          tdUpd.className = "pc-meta";
+          tdUpd.textContent = pc.formatDate(String(c.updatedOn || "").slice(0, 10));
+          tr.appendChild(tdStatus); tr.appendChild(tdPrio); tr.appendChild(tdUpd);
+          tbody.appendChild(tr);
+        });
+        document.getElementById("table-count").textContent = source.length +
+          " showcase sample records (illustrative data)";
+        pc.renderPagination(document.getElementById("pagination-demo"), {
+          page: page, pageSize: pageSize, total: source.length, onChange: renderRows
+        });
+      }
+      renderRows(1);
+      /* Timeline showcase (static design-system sample) */
+      var tl = document.getElementById("timeline-demo");
+      pcData.complaints[2].timeline.forEach(function (step) {
+        var li = document.createElement("li");
+        li.className = step.state;
+        li.innerHTML =
+          '<div class="pc-timeline-marker"></div>' +
+          '<div class="pc-timeline-body">' +
+            '<div class="pc-timeline-title">' + pc.escapeHtml(step.title) + '</div>' +
+            (step.date ? '<div class="pc-timeline-date">' + pc.escapeHtml(step.date) + '</div>' : "") +
+            (step.body ? '<div>' + pc.escapeHtml(step.body) + '</div>' : "") +
+          '</div>';
+        tl.appendChild(li);
+      });
+
+      /* Category + status selects */
+      pcData.categories.forEach(function (cat) {
+        var opt = document.createElement("option");
+        opt.textContent = cat;
+        document.getElementById("f-cat").appendChild(opt);
+      });
+      statuses.forEach(function (s) {
+        var opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = pc.labelize(s);
+        document.getElementById("flt-status").appendChild(opt);
+      });
+
+      /* Notifications dropdown */
+      var nList = document.getElementById("notification-list");
+      pcData.notifications.forEach(function (n) {
+        var li = document.createElement("li");
+        li.innerHTML =
+          '<button class="dropdown-item d-flex gap-2 py-2" type="button">' +
+            '<span class="pc-dot ' + (n.unread ? "text-primary" : "text-secondary") + '" style="font-size:.5rem;padding-top:.45rem">●</span>' +
+            '<span><strong class="d-block" style="font-size:.85rem">' + pc.escapeHtml(n.title) + '</strong>' +
+            '<span class="pc-meta">' + pc.escapeHtml(n.body) + ' · ' + pc.escapeHtml(n.time) + '</span></span>' +
+          '</button>';
+        nList.appendChild(li);
+      });
+
+      /* Toast demos */
+      function toast(id, type, title, msg) {
+        document.getElementById(id).addEventListener("click", function () {
+          pc.toast(msg, { type: type, title: title });
+        });
+      }
+      toast("toast-success", "success", "Saved", "Complaint status updated to Resolved.");
+      toast("toast-info", "info", "AI analysis", "CMP-0002 analysis completed.");
+      toast("toast-warning", "warning", "Recurrence", "3 similar complaints detected in this ward.");
+      toast("toast-danger", "danger", "Error", "Could not reach the analysis service.");
+
+      /* Demo form submit */
+      document.querySelector(".pc-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var title = document.getElementById("f-title");
+        var desc = document.getElementById("f-desc");
+        [title, desc].forEach(function (field) {
+          field.classList.toggle("pc-field-invalid", !field.value.trim());
+        });
+        if (!title.value.trim() || !desc.value.trim()) {
+          pc.toast("Please fill in the required fields.", { type: "warning", title: "Check the form" });
+        } else {
+          pc.toast("Demo only — no backend attached yet.", { type: "info", title: "Design system" });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

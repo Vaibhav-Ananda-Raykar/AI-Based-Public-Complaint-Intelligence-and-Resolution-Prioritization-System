@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Complaints — Public Complaint Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    /* Page-scoped layout only (design tokens, no system changes) */
+    html { scroll-behavior: smooth; }
+
+    /* Ten columns: the table keeps a readable floor at every width and
+       .pc-table-wrap scrolls inside the card instead of crushing columns (and
+       breaking their headings mid-word) once the card is narrower than it. At
+       80rem the title column keeps ~215px and the rows stay 1-2 lines at
+       1366px. */
+    #complaints-table-wrap table { min-width: 80rem; }
+    /* Mobile: filter controls stack full-width */
+    @media (max-width: 767.98px) {
+      .pc-filterbar .pc-search { width: 100%; max-width: none; }
+      .pc-filterbar .pc-search .form-control { width: 100%; min-width: 0; flex: 1 1 auto; }
+      .pc-filterbar .form-select { width: 100%; min-width: 0; }
+    }
+
+    /* Card list layout (mobile-first) */
+    .pc-complaint-card {
+      border: 1px solid var(--pc-border);
+      border-radius: var(--pc-radius-lg);
+      background: var(--pc-surface);
+      box-shadow: var(--pc-shadow);
+      padding: 1rem;
+    }
+    .pc-complaint-card + .pc-complaint-card { margin-top: .75rem; }
+    .pc-complaint-card .pc-cc-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem;
+    }
+    .pc-complaint-card .pc-cc-title { font-weight: 600; font-size: .95rem; }
+    .pc-complaint-card .pc-cc-meta { font-size: .8rem; color: var(--pc-text-muted); margin-top: .25rem; }
+    .pc-complaint-card .pc-cc-badges { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; align-items: center; }
+    .pc-complaint-card .pc-cc-foot {
+      display: flex; justify-content: space-between; align-items: center; gap: .5rem;
+      margin-top: .75rem; padding-top: .6rem; border-top: 1px solid var(--pc-border);
+    }
+
+    /* Active filter chips */
+    .pc-active-filters { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+    .pc-filter-chip {
+      display: inline-flex; align-items: center; gap: .35rem;
+      background: var(--pc-primary-soft); color: var(--pc-primary-strong);
+      border: 1px solid var(--pc-primary); border-radius: 999px;
+      font-size: .78rem; font-weight: 600; padding: .12rem .4rem .12rem .6rem;
+    }
+    .pc-filter-chip button {
+      border: 0; background: transparent; color: inherit; cursor: pointer;
+      font-size: .85rem; line-height: 1; padding: .05rem .2rem;
+    }
+
+    /* View toggle */
+    .pc-view-toggle .pc-btn.active { background: var(--pc-primary); color: var(--pc-primary-contrast); }
+  </style>
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="citizen">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="pc-navbar navbar navbar-expand-lg" aria-label="Main">
+    <div class="container-fluid">
+      <button class="btn pc-btn pc-btn-ghost text-white d-lg-none" type="button"
+              data-pc-sidebar-toggle aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
+      <a class="navbar-brand d-flex align-items-center" href="citizen-dashboard.html">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="pc-role-chip" data-pc-role-chip>Citizen</span>
+
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white position-relative" type="button"
+                  data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                  id="pc-notif-bell" aria-label="Notifications">
+            🔔
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="nav-unread-count" hidden>
+              0<span class="visually-hidden">unread notifications</span>
+            </span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-0 pc-notif-menu">
+            <h6 class="dropdown-header">Notifications</h6>
+            <ul class="list-unstyled mb-0" id="nav-notification-list"></ul>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item text-center pc-meta" type="button" id="nav-mark-all-read">Mark all as read</button>
+            <a class="dropdown-item text-center pc-meta" href="citizen-notifications.html">View all notifications</a>
+          </div>
+        </div>
+
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="pc-brand-glyph" aria-hidden="true" id="pc-user-initials">AS</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header"><span id="pc-user-name">Aarav Sharma</span></h6></li>
+            <li><a class="dropdown-item" href="citizen-profile.html">Profile</a></li>
+            <li><a class="dropdown-item" href="citizen-settings.html">Settings</a></li>
+            <li><a class="dropdown-item" href="citizen-reset-password.html">Change password</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="landing.html">Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="pc-app-shell">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="pc-sidebar" aria-label="Citizen navigation">
+      <nav class="pc-sidebar-nav">
+        <div class="pc-sidebar-label">Citizen</div>
+        <a class="pc-sidebar-link" href="citizen-dashboard.html">
+          <span class="pc-sidebar-glyph">▦</span> Dashboard</a>
+        <a class="pc-sidebar-link" href="citizen-submit-complaint.html">
+          <span class="pc-sidebar-glyph">✚</span> Submit Complaint</a>
+        <a class="pc-sidebar-link active" href="citizen-my-complaints.html" aria-current="page">
+          <span class="pc-sidebar-glyph">☰</span> My Complaints</a>
+        <a class="pc-sidebar-link" href="citizen-notifications.html">
+          <span class="pc-sidebar-glyph">🔔</span> Notifications</a>
+        <div class="pc-sidebar-label">Account</div>
+        <a class="pc-sidebar-link" href="citizen-profile.html">
+          <span class="pc-sidebar-glyph">👤</span> Profile</a>
+        <a class="pc-sidebar-link" href="citizen-settings.html">
+          <span class="pc-sidebar-glyph">⚙</span> Settings</a>
+      </nav>
+      <div class="pc-sidebar-footer">Citizen Portal · live data</div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="pc-app-main" id="main-content">
+      <header class="pc-page-header pc-flex-between">
+        <div>
+          <h1>My Complaints</h1>
+          <p>Every complaint you have submitted, with its current status and priority.</p>
+        </div>
+        <a class="pc-btn pc-btn-primary d-none d-md-inline-flex" href="citizen-submit-complaint.html">✚ Submit Complaint</a>
+      </header>
+
+      <!-- ===================== FILTER BAR ===================== -->
+      <section class="pc-card mb-4" aria-labelledby="filters-title">
+        <div class="pc-card-header"><span id="filters-title">Search &amp; Filters</span>
+          <div class="pc-view-toggle btn-group" role="group" aria-label="Layout">
+            <button class="pc-btn pc-btn-secondary pc-btn-sm active" type="button" id="view-table"
+                    aria-pressed="true">▤ Table</button>
+            <button class="pc-btn pc-btn-secondary pc-btn-sm" type="button" id="view-cards"
+                    aria-pressed="false">▦ Cards</button>
+          </div>
+        </div>
+        <div class="pc-card-body">
+          <div class="pc-filterbar">
+            <label class="visually-hidden" for="flt-search">Search complaints</label>
+            <div class="pc-search flex-grow-1">
+              <input class="form-control" id="flt-search" type="search"
+                     placeholder="Search by ID, title, description or location…">
+              <button class="pc-btn pc-btn-primary" type="button" id="search-btn">Search</button>
+            </div>
+
+            <label class="visually-hidden" for="flt-category">Filter by category</label>
+            <select class="form-select" id="flt-category">
+              <option value="">All categories</option>
+            </select>
+
+            <label class="visually-hidden" for="flt-priority">Filter by priority</label>
+            <select class="form-select" id="flt-priority">
+              <option value="">All priorities</option>
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+              <option value="none">No priority yet</option>
+            </select>
+
+            <label class="visually-hidden" for="flt-status">Filter by status</label>
+            <select class="form-select" id="flt-status">
+              <option value="">All statuses</option>
+            </select>
+
+            <label class="visually-hidden" for="flt-sort">Sort by date</label>
+            <select class="form-select" id="flt-sort" aria-label="Sort by date">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+            </select>
+
+            <button class="pc-btn pc-btn-ghost" type="button" id="reset-filters">Reset</button>
+          </div>
+
+          <div class="pc-active-filters mt-2" id="active-filters" hidden>
+            <span class="pc-meta">Active:</span>
+            <!-- chips injected here -->
+            <button class="pc-btn pc-btn-ghost pc-btn-sm" type="button" id="clear-chips">Clear all</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== TABLE VIEW ===================== -->
+      <section id="table-view" aria-labelledby="tbl-title">
+        <div class="pc-card">
+          <div class="pc-card-header"><span id="tbl-title">All Complaints</span>
+            <span class="pc-badge pc-badge-neutral" id="count-badge"></span>
+          </div>
+          <div class="pc-table-wrap" style="border:0;border-radius:0;box-shadow:none" id="complaints-table-wrap">
+            <table class="pc-table table table-hover align-middle">
+              <caption class="visually-hidden">Your complaints with status, priority and links to details</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Complaint ID</th>
+                  <th scope="col">Title</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Priority</th>
+                  <th scope="col">Department</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Reports</th>
+                  <th scope="col">Submitted</th>
+                  <th scope="col">Last Updated</th>
+                  <th scope="col">View Details</th>
+                </tr>
+              </thead>
+              <tbody id="complaint-rows"></tbody>
+            </table>
+          </div>
+          <div class="pc-pagination" id="table-pagination"></div>
+        </div>
+      </section>
+
+      <!-- ===================== CARD VIEW ===================== -->
+      <section id="card-view" hidden aria-labelledby="card-view-title">
+        <h2 class="visually-hidden" id="card-view-title">Complaints as cards</h2>
+        <div id="complaint-cards"><!-- cards injected --></div>
+        <div class="pc-card mt-3">
+          <div class="pc-pagination" id="card-pagination"></div>
+        </div>
+      </section>
+
+      <!-- ===================== NO RESULTS STATE ===================== -->
+      <section class="pc-card" id="no-results" hidden aria-labelledby="no-results-title">
+        <div class="pc-card-body">
+          <div class="pc-empty">
+            <div class="pc-empty-glyph" aria-hidden="true">🔍</div>
+            <h3 id="no-results-title">No complaints match your filters</h3>
+            <p>Try a different search term or remove some filters.</p>
+            <button class="pc-btn pc-btn-primary pc-btn-sm" type="button" id="no-results-reset">Clear all filters</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== EMPTY STATE (no complaints at all) ===================== -->
+      <section class="pc-card" id="empty-state" hidden aria-labelledby="empty-title">
+        <div class="pc-card-body">
+          <div class="pc-empty">
+            <div class="pc-empty-glyph" aria-hidden="true">🗂</div>
+            <h3 id="empty-title">You haven't submitted any complaints yet</h3>
+            <p>When you report an issue — a pothole, a water leak, a broken street light —<br>
+               it will appear here with its status and priority.</p>
+            <a class="pc-btn pc-btn-primary" href="citizen-submit-complaint.html">Submit your first complaint</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Demo control (kept for UI demos; hidden — real API data drives the page) -->
+      <div class="pc-card mt-4" id="demo-controls" hidden>
+        <div class="pc-card-body d-flex flex-wrap align-items-center gap-2">
+          <strong style="font-size:.85rem">Demo view:</strong>
+          <button class="pc-btn pc-btn-secondary pc-btn-sm" type="button" id="demo-with-data">Citizen with complaints</button>
+          <button class="pc-btn pc-btn-secondary pc-btn-sm" type="button" id="demo-empty">New citizen (empty state)</button>
+          <span class="pc-meta">Sample data only — no backend.</span>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth-api.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script>
+    /* My Complaints — client-side search/filter/sort/pagination over the rows
+       returned by GET /api/complaints (the citizen's own stored complaints). */
+    (function () {
+      "use strict";
+
+      var PAGE_SIZE = 5;
+      var state = {
+        query: "", category: "", priority: "", status: "",
+        sort: "newest", page: 1, view: "table", hasComplaints: true
+      };
+
+      var liveComplaints = [];
+      /* Backend stores canonical tokens (ROAD, STREETLIGHT, LOW, OPEN, ...).
+         We keep the raw token for exact filter matching (categoryCode) and map
+         to the app's display labels for rendering/search. */
+      var CATEGORIES = [
+        ["ROAD", "Roads & Infrastructure"], ["WATER", "Water Supply"], ["ELECTRICITY", "Electricity"],
+        ["WASTE", "Waste Management"], ["DRAINAGE", "Drainage"], ["STREETLIGHT", "Street Lighting"],
+        ["TRAFFIC", "Traffic"], ["PUBLIC_SAFETY", "Public Safety"], ["PARK", "Parks & Environment"],
+        ["OTHER", "Other"]
+      ];
+      /* Full workflow vocabulary the backend stores (see staffStatus in
+         ComplaintApiService); OPEN is the pipeline's initial token and reads
+         as "Submitted" to the citizen. */
+      var STATUS_OPTIONS = [["submitted", "Submitted"], ["open", "Open"], ["pending_analysis", "Queued for Analysis"],
+        ["analyzed", "AI Analyzed"],
+        ["assigned", "Assigned"], ["under_review", "Under Review"], ["in_progress", "In Progress"],
+        ["resolved", "Resolved"], ["closed", "Closed"], ["rejected", "Rejected"],
+        ["review_required", "Review Required"]];
+      function catLabel(code) {
+        var hit = CATEGORIES.filter(function (p) { return p[0] === code; })[0];
+        return hit ? hit[1] : pc.labelize(String(code || "").toLowerCase());
+      }
+      function mapComplaint(c) {
+        /* Shared issue (duplicate grouping): the report count says how many
+           citizens reported the SAME issue, and issueStatus is the authoritative
+           status every one of them sees - so a citizen tracking their own
+           submission follows the issue even while their own report is queued. */
+        return {id:c.id,title:String(c.description || "").slice(0,90),description:c.description,location:c.location,
+          category:c.category ? catLabel(c.category) : "Not analyzed", categoryCode:c.category || "",
+          department:c.department,priority:c.priorityLevel ? c.priorityLevel.toLowerCase() : null,priorityScore:c.priorityScore,
+          reportCount:(c.reportCount && c.reportCount > 0) ? c.reportCount : 1,
+          issueStatus:c.issueStatus ? String(c.issueStatus).toLowerCase() : null,
+          issueGroupId:c.issueGroupId || null,
+          status:String((c.issueStatus || c.status)||"").toLowerCase(),submittedOn:c.createdAt,updatedOn:c.updatedAt};
+      }
+      /* "3 reports" must never be read as "3 issues": the count is the number of
+         citizen reports grouped into one issue. */
+      function reportsLabel(c) {
+        return c.reportCount > 1
+          ? pc.t("issues.citizenReports", { count: c.reportCount }, c.reportCount + " citizen reports")
+          : "—";
+      }
+      function loadComplaints() { return state.hasComplaints ? liveComplaints : []; }
+
+
+      /* ---------------- Select options ---------------- */
+      var catSelect = document.getElementById("flt-category");
+      CATEGORIES.forEach(function (pair) {
+        var opt = document.createElement("option");
+        opt.value = pair[0];
+        opt.textContent = pair[1];
+        catSelect.appendChild(opt);
+      });
+
+      var statusSelect = document.getElementById("flt-status");
+      STATUS_OPTIONS.forEach(function (pair) {
+        var opt = document.createElement("option");
+        opt.value = pair[0];
+        opt.textContent = pair[1];
+        statusSelect.appendChild(opt);
+      });
+
+      /* ---------------- Helpers ---------------- */
+      var DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+      function fmtDate(value) { return DATE_ONLY.test(String(value).slice(0, 10)) ? pc.formatDate(String(value).slice(0, 10)) : String(value || "").replace("T", " ").slice(0, 16); }
+
+      function detailHref(id) {
+        return "citizen-complaint-detail.html?id=" + encodeURIComponent(id);
+      }
+
+      /* ---------------- Filtering / sorting ---------------- */
+      function filtered() {
+        var list = loadComplaints();
+        var q = state.query.trim().toLowerCase();
+        if (q) {
+          list = list.filter(function (c) {
+            return [c.id, c.title, c.description, c.location, c.category, c.department]
+              .some(function (field) { return String(field || "").toLowerCase().indexOf(q) >= 0; });
+          });
+        }
+        if (state.category) { list = list.filter(function (c) { return c.categoryCode === state.category; }); }
+        if (state.priority) {
+          list = list.filter(function (c) {
+            return state.priority === "none" ? !c.priority : c.priority === state.priority;
+          });
+        }
+        if (state.status) { list = list.filter(function (c) { return c.status === state.status; }); }
+
+        list.sort(function (a, b) {
+          var diff = new Date(a.submittedOn) - new Date(b.submittedOn);
+          return state.sort === "newest" ? -diff : diff;
+        });
+        return list;
+      }
+
+      /* ---------------- Rendering ---------------- */
+      function actionLink(id) {
+        var a = document.createElement("a");
+        a.className = "pc-btn pc-btn-outline pc-btn-sm";
+        a.href = detailHref(id);
+        a.textContent = pc.t("common.viewDetails", null, "View Details");
+        a.setAttribute("aria-label",
+          pc.t("citizen.viewDetailsAria", { id: id }, "View details of complaint " + id));
+        return a;
+      }
+
+      function renderTable(list) {
+        var tbody = document.getElementById("complaint-rows");
+        tbody.innerHTML = "";
+        list.forEach(function (c) {
+          var tr = document.createElement("tr");
+          tr.innerHTML =
+            '<td class="pc-id">' + pc.escapeHtml(c.id) + '</td>' +
+            '<td style="max-width:14rem"><strong style="font-size:.875rem">' + pc.escapeHtml(pc.systemText(c.title)) + '</strong></td>' +
+            '<td class="pc-meta">' + pc.escapeHtml(c.category) + '</td>';
+
+          var tdPriority = document.createElement("td");
+          tdPriority.appendChild(c.priority ? pc.badge(c.priority, { priority: true })
+                                            : document.createTextNode("—"));
+          var tdStatus = document.createElement("td");
+          tdStatus.appendChild(pc.badge(c.status));
+          var tdReports = document.createElement("td");
+          tdReports.className = "pc-meta";
+          tdReports.textContent = reportsLabel(c);
+          tdReports.title = pc.t("issues.reportCountHelp", null,
+            "Citizen reports grouped into this one issue (not issue groups)");
+          var tdDept = document.createElement("td");
+          tdDept.className = "pc-meta";
+          tdDept.textContent = c.department;
+          var tdSubmitted = document.createElement("td");
+          tdSubmitted.className = "pc-meta";
+          tdSubmitted.textContent = fmtDate(c.submittedOn);
+          var tdUpdated = document.createElement("td");
+          tdUpdated.className = "pc-meta";
+          tdUpdated.textContent = fmtDate(c.updatedOn);
+          var tdAction = document.createElement("td");
+          tdAction.appendChild(actionLink(c.id));
+
+          /* Header order: ID, Title, Category, Priority, Department, Status,
+             Submitted, Last Updated, View Details */
+          tr.appendChild(tdPriority);
+          tr.appendChild(tdDept);
+          tr.appendChild(tdStatus);
+          tr.appendChild(tdReports);
+          tr.appendChild(tdSubmitted);
+          tr.appendChild(tdUpdated);
+          tr.appendChild(tdAction);
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderCards(list) {
+        var wrap = document.getElementById("complaint-cards");
+        wrap.innerHTML = "";
+        list.forEach(function (c) {
+          var card = document.createElement("article");
+          card.className = "pc-complaint-card";
+          card.innerHTML =
+            '<div class="pc-cc-head">' +
+              '<div><div class="pc-cc-title">' + pc.escapeHtml(pc.systemText(c.title)) + '</div>' +
+              '<div class="pc-id">' + pc.escapeHtml(c.id) + '</div></div>' +
+            '</div>' +
+            '<div class="pc-cc-badges" data-badges></div>' +
+            '<div class="pc-cc-meta">Category: ' + pc.escapeHtml(c.category) + ' · Department: ' + pc.escapeHtml(c.department) + '</div>' +
+            (c.reportCount > 1
+              ? '<div class="pc-cc-meta"><strong>' +
+                  pc.escapeHtml(pc.t("issues.citizenReports", { count: c.reportCount },
+                    c.reportCount + " citizen reports")) +
+                '</strong> — this issue was reported by several citizens and its priority reflects that.</div>'
+              : '') +
+            '<div class="pc-cc-meta">Submitted: ' + fmtDate(c.submittedOn) + ' · Updated: ' + fmtDate(c.updatedOn) + '</div>' +
+            '<div class="pc-cc-foot"><span class="pc-meta">' + pc.escapeHtml((c.status === "submitted" || c.status === "pending_analysis") ? "Awaiting analysis — your complaint is stored and queued" : "") + '</span></div>';
+
+          var badges = card.querySelector("[data-badges]");
+          if (c.priority) { badges.appendChild(pc.badge(c.priority, { priority: true })); }
+          badges.appendChild(pc.badge(c.status));
+          var foot = card.querySelector(".pc-cc-foot");
+          foot.innerHTML = "";
+          foot.appendChild(actionLink(c.id));
+          wrap.appendChild(card);
+        });
+      }
+
+      function renderChips() {
+        var wrap = document.getElementById("active-filters");
+        var chips = [];
+        if (state.query) { chips.push({ key: "query", label: 'Search: "' + state.query + '"' }); }
+        if (state.category) { chips.push({ key: "category", label: catLabel(state.category) }); }
+        if (state.priority) {
+          chips.push({ key: "priority", label: state.priority === "none" ? "No priority yet" : pc.labelize(state.priority) });
+        }
+        if (state.status) { chips.push({ key: "status", label: pc.labelize(state.status) }); }
+        if (state.sort === "oldest") { chips.push({ key: "sort", label: "Oldest first" }); }
+
+        wrap.hidden = chips.length === 0;
+        var host = wrap.querySelector("#chips-host") || wrap;
+        /* rebuild chip nodes before the Clear all button */
+        wrap.querySelectorAll(".pc-filter-chip").forEach(function (chip) { chip.remove(); });
+        var clearBtn = document.getElementById("clear-chips");
+        chips.forEach(function (chip) {
+          var el = document.createElement("span");
+          el.className = "pc-filter-chip";
+          el.innerHTML = pc.escapeHtml(chip.label) +
+            ' <button type="button" aria-label="' + pc.escapeHtml(pc.t("common.removeFilterAria", { name: chip.label }, "Remove filter " + chip.label)) + '">&times;</button>';
+          el.querySelector("button").addEventListener("click", function () { removeFilter(chip.key); });
+          wrap.insertBefore(el, clearBtn);
+        });
+      }
+
+      function removeFilter(key) {
+        if (key === "query") { state.query = ""; document.getElementById("flt-search").value = ""; }
+        if (key === "category") { state.category = ""; document.getElementById("flt-category").value = ""; }
+        if (key === "priority") { state.priority = ""; document.getElementById("flt-priority").value = ""; }
+        if (key === "status") { state.status = ""; document.getElementById("flt-status").value = ""; }
+        if (key === "sort") { state.sort = "newest"; document.getElementById("flt-sort").value = "newest"; }
+        state.page = 1;
+        render();
+      }
+
+      function renderPaginationFor(containerId, total) {
+        pc.renderPagination(containerId, {
+          page: state.page, pageSize: PAGE_SIZE, total: total,
+          onChange: function (page) { state.page = page; render(); }
+        });
+      }
+
+      function render() {
+        var all = loadComplaints();
+        var list = filtered();
+        var hasAny = all.length > 0;
+
+        document.getElementById("table-view").hidden = !hasAny || state.view !== "table" || list.length === 0;
+        document.getElementById("card-view").hidden = !hasAny || state.view !== "cards" || list.length === 0;
+        document.getElementById("no-results").hidden = !hasAny || list.length !== 0;
+        document.getElementById("empty-state").hidden = hasAny;
+
+        if (!hasAny) {
+          /* demo controls stay hidden; the empty state below is the real API result */
+          return;
+        }
+
+        var pageList = list.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE);
+        document.getElementById("count-badge").textContent =
+          pc.t("filters.countFound", { count: list.length }, list.length + " found");
+
+        if (state.view === "table") {
+          renderTable(pageList);
+          renderPaginationFor("#table-pagination", list.length);
+        } else {
+          renderCards(pageList);
+          renderPaginationFor("#card-pagination", list.length);
+        }
+        renderChips();
+      }
+
+      /* The list, its count badge, the filter chips and the "Showing 1–2 of 2"
+         line are rebuilt whenever the language changes: the first render may
+         run before locales/*.json arrive, and these values carry data inside
+         the sentence, so the DOM pass cannot resolve them afterwards. */
+      pc.i18n.onLangChange(render);
+
+      /* ---------------- Events ---------------- */
+      document.getElementById("flt-search").addEventListener("input", function () {
+        state.query = this.value; state.page = 1; render();
+      });
+      document.getElementById("search-btn").addEventListener("click", function () {
+        state.page = 1; render();
+      });
+      document.getElementById("flt-category").addEventListener("change", function () {
+        state.category = this.value; state.page = 1; render();
+      });
+      document.getElementById("flt-priority").addEventListener("change", function () {
+        state.priority = this.value; state.page = 1; render();
+      });
+      document.getElementById("flt-status").addEventListener("change", function () {
+        state.status = this.value; state.page = 1; render();
+      });
+      document.getElementById("flt-sort").addEventListener("change", function () {
+        state.sort = this.value; state.page = 1; render();
+      });
+
+      function resetFilters() {
+        state.query = ""; state.category = ""; state.priority = ""; state.status = "";
+        state.sort = "newest"; state.page = 1;
+        document.getElementById("flt-search").value = "";
+        document.getElementById("flt-category").value = "";
+        document.getElementById("flt-priority").value = "";
+        document.getElementById("flt-status").value = "";
+        document.getElementById("flt-sort").value = "newest";
+        render();
+      }
+      document.getElementById("reset-filters").addEventListener("click", resetFilters);
+      document.getElementById("clear-chips").addEventListener("click", resetFilters);
+      document.getElementById("no-results-reset").addEventListener("click", resetFilters);
+
+      function setView(view) {
+        state.view = view;
+        var tableBtn = document.getElementById("view-table");
+        var cardBtn = document.getElementById("view-cards");
+        tableBtn.classList.toggle("active", view === "table");
+        cardBtn.classList.toggle("active", view === "cards");
+        tableBtn.setAttribute("aria-pressed", view === "table" ? "true" : "false");
+        cardBtn.setAttribute("aria-pressed", view === "cards" ? "true" : "false");
+        render();
+      }
+      document.getElementById("view-table").addEventListener("click", function () { setView("table"); });
+      document.getElementById("view-cards").addEventListener("click", function () { setView("cards"); });
+
+      document.getElementById("demo-with-data").addEventListener("click", function () {
+        state.hasComplaints = true; state.page = 1; render();
+      });
+      document.getElementById("demo-empty").addEventListener("click", function () {
+        state.hasComplaints = false; state.page = 1; render();
+      });
+
+      (async function initLive() {
+        try { liveComplaints = (await pcApi.complaints({})).map(mapComplaint); render(); }
+        catch(e) { pc.toast(e.message,{type:"danger",title:"Unable to load complaints"}); render(); }
+      })();
+    })();
+  </script>
+</body>
+</html>

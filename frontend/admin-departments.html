@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Departments — Admin — Public Complaint Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    .pc-dept-card { border: 1px solid var(--pc-border); border-radius: var(--pc-radius-lg);
+      background: var(--pc-surface); box-shadow: var(--pc-shadow); padding: 1.1rem; height: 100%; }
+    .pc-dept-card .pc-dept-name { font-weight: 700; font-size: 1rem; }
+    .pc-dept-card .pc-dept-meta { font-size: .8rem; color: var(--pc-text-muted); }
+    .pc-dept-stats { display: flex; gap: 1.25rem; margin: .75rem 0; flex-wrap: wrap; }
+    .pc-dept-stats .pc-dept-stat-value { font-weight: 700; font-size: 1.15rem; }
+    .pc-dept-stats .pc-dept-stat-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--pc-text-muted); }
+    .pc-dept-bar { height: .45rem; border-radius: 999px; background: var(--pc-body-bg); overflow: hidden; }
+    .pc-dept-bar span { display: block; height: 100%; border-radius: 999px; background: var(--pc-primary); }
+    .pc-dept-inactive { opacity: .72; }
+  </style>
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="admin">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="pc-navbar navbar navbar-expand-lg" aria-label="Main">
+    <div class="container-fluid">
+      <button class="btn pc-btn pc-btn-ghost text-white d-lg-none" type="button"
+              data-pc-sidebar-toggle aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
+      <a class="navbar-brand d-flex align-items-center" href="admin-dashboard.html">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="pc-role-chip" data-pc-role-chip>Super Admin</span>
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white position-relative" type="button"
+                  data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                  id="pc-notif-bell" aria-label="Notifications">
+            🔔
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="nav-unread-count" hidden>0</span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-0 pc-notif-menu">
+            <h6 class="dropdown-header">Notifications</h6>
+            <ul class="list-unstyled mb-0" id="nav-notification-list"></ul>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item text-center pc-meta" type="button" id="nav-mark-all-read">Mark all as read</button>
+            <a class="dropdown-item text-center pc-meta" href="admin-notifications.html">View all notifications</a>
+          </div>
+        </div>
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="pc-brand-glyph" aria-hidden="true" id="pc-user-initials">SV</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header pc-user-name">Super Admin</h6></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="admin-login.html">Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="pc-app-shell">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="pc-sidebar" aria-label="Admin navigation">
+      <nav class="pc-sidebar-nav">
+        <div class="pc-sidebar-label">Administration</div>
+        <a class="pc-sidebar-link" href="admin-dashboard.html">
+          <span class="pc-sidebar-glyph">▦</span> Dashboard</a>
+        <a class="pc-sidebar-link" href="admin-complaints.html">
+          <span class="pc-sidebar-glyph">☰</span> All Complaints</a>
+        <a class="pc-sidebar-link" href="admin-issues.html">
+          <span class="pc-sidebar-glyph">🔗</span> Shared Issues</a>
+        <a class="pc-sidebar-link" href="admin-review.html">
+          <span class="pc-sidebar-glyph">👁</span> Review Required</a>
+        <a class="pc-sidebar-link active" href="admin-departments.html" aria-current="page">
+          <span class="pc-sidebar-glyph">🏢</span> Departments</a>
+        <a class="pc-sidebar-link" href="admin-users.html">
+          <span class="pc-sidebar-glyph">👥</span> Department Users</a>
+        <a class="pc-sidebar-link" href="admin-analytics.html">
+          <span class="pc-sidebar-glyph">📈</span> Analytics</a>
+        <a class="pc-sidebar-link" href="admin-notifications.html">
+          <span class="pc-sidebar-glyph">🔔</span> Notifications
+          <span class="pc-badge pc-badge-neutral ms-auto" id="sidebar-unread" hidden>0 new</span></a>
+        <div class="pc-sidebar-label">Account</div>
+        <a class="pc-sidebar-link" href="admin-login.html">
+          <span class="pc-sidebar-glyph">⎋</span> Sign out</a>
+      </nav>
+      <div class="pc-sidebar-footer">Admin Portal</div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="pc-app-main" id="main-content">
+      <header class="pc-page-header pc-flex-between">
+        <div>
+          <h1>Departments</h1>
+          <p>Complaint volume, workload and assigned officers per department. Add a department or retire one that is no longer used.</p>
+        </div>
+        <button class="pc-btn pc-btn-primary d-none d-md-inline-flex" type="button" id="btn-add-dept">✚ Add Department</button>
+      </header>
+
+      <div class="pc-card mb-4" id="dept-loading">
+        <div class="pc-card-body">
+          <span class="spinner-border text-primary" role="status" aria-hidden="true"></span>
+          <span class="pc-meta ms-2">Loading departments…</span>
+        </div>
+      </div>
+
+      <div class="pc-card mb-4" id="dept-error" hidden>
+        <div class="pc-card-body">
+          <div class="pc-empty">
+            <div class="pc-empty-glyph" aria-hidden="true">⚠️</div>
+            <h3>Departments could not be loaded</h3>
+            <p id="dept-error-text">Check that the backend is running, then try again.</p>
+            <button class="pc-btn pc-btn-outline" type="button" id="dept-retry">Retry</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3" id="dept-cards"></div>
+    </main>
+  </div>
+
+  <!-- ===================== CREATE / EDIT MODAL ===================== -->
+  <div class="modal fade pc-modal" id="dept-modal" tabindex="-1" aria-labelledby="dept-modal-title" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="dept-modal-title">Add department</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form class="pc-form" id="dept-form" novalidate>
+            <div class="pc-field">
+              <label class="form-label required" for="df-code">Routing code</label>
+              <input class="form-control" id="df-code" type="text" placeholder="PARKS_DEPARTMENT"
+                     data-pc-validate="required" maxlength="40">
+              <div class="pc-error" hidden></div>
+              <p class="pc-meta mb-0 mt-1" id="df-code-hint">Upper-case letters, digits and underscores. This is the token stored on every complaint and officer account, so it cannot be changed later.</p>
+            </div>
+            <div class="pc-field">
+              <label class="form-label required" for="df-name">Display name</label>
+              <input class="form-control" id="df-name" type="text" placeholder="Parks &amp; Recreation"
+                     data-pc-validate="required" maxlength="80">
+              <div class="pc-error" hidden></div>
+            </div>
+            <div class="pc-field">
+              <label class="form-label" for="df-description">Description (optional)</label>
+              <textarea class="form-control" id="df-description" rows="2" maxlength="200"
+                        placeholder="What this department is responsible for"></textarea>
+              <div class="pc-error" hidden></div>
+            </div>
+            <div class="pc-field" id="df-status-wrap" hidden>
+              <label class="form-label" for="df-status">Status</label>
+              <select class="form-select" id="df-status">
+                <option value="ACTIVE">Active</option>
+                <option value="INACTIVE">Inactive</option>
+              </select>
+              <p class="pc-meta mb-0 mt-1">A department is deactivated, never deleted, so historical complaints and officer accounts keep their routing.</p>
+            </div>
+            <div class="pc-alert pc-alert-danger" id="df-error" hidden role="alert"></div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button class="pc-btn pc-btn-secondary" type="button" data-bs-dismiss="modal">Cancel</button>
+          <button class="pc-btn pc-btn-primary" type="button" id="df-save">Create department</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth-api.js"></script>
+  <script src="js/auth-validation.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      /* Live data from the management API: every number on these cards is a real
+         SQL count over app_data.complaints / staff_portal.staff_users, and the
+         officers line is the real staff directory. */
+      var departments = [];
+      var staff = [];
+      var editingCode = null;
+
+      var host = document.getElementById("dept-cards");
+      var loadingEl = document.getElementById("dept-loading");
+      var errorEl = document.getElementById("dept-error");
+      var modalEl = document.getElementById("dept-modal");
+      var form = document.getElementById("dept-form");
+      var errorBox = document.getElementById("df-error");
+
+      function stat(value, label) {
+        return '<div><div class="pc-dept-stat-value">' + value + '</div>' +
+               '<div class="pc-dept-stat-label">' + label + '</div></div>';
+      }
+
+      function render() {
+        host.innerHTML = "";
+        var maxVolume = Math.max.apply(null,
+          departments.map(function (d) { return d.totalComplaintCount || 0; }).concat([1]));
+
+        departments.forEach(function (dept) {
+          var isActive = String(dept.status).toUpperCase() === "ACTIVE";
+          var officers = staff.filter(function (u) { return u.department === dept.code; });
+          var resolved = Math.max(0, (dept.totalComplaintCount || 0) - (dept.openComplaintCount || 0));
+
+          var col = document.createElement("div");
+          col.className = "col-12 col-md-6 col-xl-4";
+          var card = document.createElement("div");
+          card.className = "pc-dept-card" + (isActive ? "" : " pc-dept-inactive");
+          card.innerHTML =
+            '<div class="d-flex justify-content-between align-items-start gap-2">' +
+              '<div><div class="pc-dept-name">' + pc.escapeHtml(pc.departmentName(dept.code, dept.displayName)) + '</div>' +
+              '<div class="pc-dept-meta">' + pc.escapeHtml(dept.code) + '</div></div>' +
+              '<span class="pc-badge ' + (isActive ? (dept.openComplaintCount > 5 ? 'pc-priority-high' : 'pc-priority-low') : 'pc-badge-neutral') + '">' +
+                (isActive ? (dept.openComplaintCount > 5 ? 'Heavy load' : 'Normal') : 'Inactive') + '</span>' +
+            '</div>' +
+            (dept.description ? '<div class="pc-dept-meta mt-2">' + pc.escapeHtml(pc.i18n.txt(dept.description)) + '</div>' : '') +
+            '<div class="pc-dept-stats">' +
+              stat(dept.totalComplaintCount || 0, "Total") +
+              stat(dept.openComplaintCount || 0, "Open") +
+              stat(resolved, "Resolved") +
+              stat(dept.officerCount || 0, "Officers") +
+            '</div>' +
+            '<div class="pc-dept-bar" aria-hidden="true"><span style="width:' +
+              Math.round((dept.totalComplaintCount || 0) / maxVolume * 100) + '%"></span></div>' +
+            '<div class="pc-dept-meta mt-2">Complaint volume relative to the busiest department</div>' +
+            '<div class="pc-dept-meta mt-2"><strong>Officers:</strong> ' +
+              (officers.length
+                ? officers.map(function (u) { return pc.escapeHtml(u.fullName); }).join(", ")
+                : '<em>no active officers yet</em>') + '</div>';
+
+          var actions = document.createElement("div");
+          actions.className = "d-flex gap-2 flex-wrap mt-3";
+
+          var complaints = document.createElement("a");
+          complaints.className = "pc-btn pc-btn-outline pc-btn-sm";
+          complaints.href = "admin-complaints.html?department=" + encodeURIComponent(dept.code);
+          complaints.textContent = "View complaints";
+          actions.appendChild(complaints);
+
+          var users = document.createElement("a");
+          users.className = "pc-btn pc-btn-ghost pc-btn-sm";
+          users.href = "admin-users.html";
+          users.textContent = "Manage users";
+          actions.appendChild(users);
+
+          var edit = document.createElement("button");
+          edit.type = "button";
+          edit.className = "pc-btn pc-btn-ghost pc-btn-sm";
+          edit.textContent = "Edit";
+          edit.addEventListener("click", function () { openModal(dept); });
+          actions.appendChild(edit);
+
+          var toggle = document.createElement("button");
+          toggle.type = "button";
+          toggle.className = "pc-btn pc-btn-ghost pc-btn-sm";
+          toggle.textContent = isActive ? "Deactivate" : "Activate";
+          toggle.addEventListener("click", function () { setStatus(dept, !isActive); });
+          actions.appendChild(toggle);
+
+          card.appendChild(actions);
+          col.appendChild(card);
+          host.appendChild(col);
+        });
+      }
+
+      function load() {
+        loadingEl.hidden = false;
+        errorEl.hidden = true;
+        return Promise.all([pcApi.adminDepartments(), pcApi.adminStaff({ role: "OFFICER" })])
+          .then(function (results) {
+            departments = results[0] || [];
+            staff = results[1] || [];
+            loadingEl.hidden = true;
+            render();
+          })
+          .catch(function (error) {
+            loadingEl.hidden = true;
+            errorEl.hidden = false;
+            document.getElementById("dept-error-text").textContent =
+              error.message || "Check that the backend is running, then try again.";
+          });
+      }
+
+      function openModal(dept) {
+        editingCode = dept ? dept.code : null;
+        errorBox.hidden = true;
+        form.removeAttribute("data-pc-attempted");
+        document.getElementById("dept-modal-title").textContent = dept ? "Edit department" : "Add department";
+        document.getElementById("df-save").textContent = dept ? "Save changes" : "Create department";
+        document.getElementById("df-code").value = dept ? dept.code : "";
+        document.getElementById("df-code").disabled = !!dept;
+        document.getElementById("df-code-hint").hidden = !!dept;
+        document.getElementById("df-name").value = dept ? dept.displayName : "";
+        document.getElementById("df-description").value = dept ? (dept.description || "") : "";
+        document.getElementById("df-status-wrap").hidden = !dept;
+        if (dept) { document.getElementById("df-status").value = dept.status; }
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+
+      document.getElementById("btn-add-dept").addEventListener("click", function () { openModal(null); });
+      document.getElementById("dept-retry").addEventListener("click", load);
+
+      document.getElementById("df-save").addEventListener("click", function () {
+        form.setAttribute("data-pc-attempted", "true");
+        if (!pcAuth.validateForm(form)) { return; }
+        var saveBtn = this;
+        saveBtn.disabled = true;
+        errorBox.hidden = true;
+
+        var name = document.getElementById("df-name").value.trim();
+        var description = document.getElementById("df-description").value.trim();
+        var request;
+        if (editingCode == null) {
+          request = pcApi.adminCreateDepartment({
+            code: document.getElementById("df-code").value.trim().toUpperCase(),
+            displayName: name,
+            description: description || null
+          });
+        } else {
+          request = pcApi.adminUpdateDepartment(editingCode, {
+            displayName: name,
+            description: description,
+            status: document.getElementById("df-status").value
+          });
+        }
+
+        request.then(function (saved) {
+          saveBtn.disabled = false;
+          bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+          pc.toast(editingCode == null
+            ? "Department " + saved.displayName + " created."
+            : "Department " + saved.displayName + " updated.",
+            { type: "success", title: editingCode == null ? "Department created" : "Department updated" });
+          return load();
+        }).catch(function (error) {
+          saveBtn.disabled = false;
+          errorBox.textContent = error.message || "The department could not be saved.";
+          errorBox.hidden = false;
+        });
+      });
+
+      function setStatus(dept, activate) {
+        pcApi.adminUpdateDepartment(dept.code, { status: activate ? "ACTIVE" : "INACTIVE" })
+          .then(function (saved) {
+            pc.toast(saved.displayName + " is now " + (activate ? "active" : "inactive") + ".",
+              { type: activate ? "success" : "warning", title: "Department updated" });
+            return load();
+          })
+          .catch(function (error) {
+            pc.toast(error.message || "The department could not be updated.", { type: "danger" });
+          });
+      }
+
+      pcAuth.attachLiveValidation(form);
+      /* Department names and descriptions are rendered as strings (composed
+         into markup), so the DOM pass cannot re-match them after a language
+         switch; re-render the cards instead. */
+      if (pc.i18n && pc.i18n.onLangChange) { pc.i18n.onLangChange(render); }
+
+      load();
+    })();
+  </script>
+  <script src="js/auth-guard.js"></script>
+</body>
+</html>

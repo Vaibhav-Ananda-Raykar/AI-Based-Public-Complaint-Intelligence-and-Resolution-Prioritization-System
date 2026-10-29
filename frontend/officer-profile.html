@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Officer Profile — Public Complaint Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="officer">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="pc-navbar navbar navbar-expand-lg" aria-label="Main">
+    <div class="container-fluid">
+      <button class="btn pc-btn pc-btn-ghost text-white d-lg-none" type="button"
+              data-pc-sidebar-toggle aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
+      <a class="navbar-brand d-flex align-items-center" href="officer-dashboard.html">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="pc-role-chip" data-pc-role-chip>Department Officer</span>
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white position-relative" type="button"
+                  data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                  id="pc-notif-bell" aria-label="Notifications">
+            🔔
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="nav-unread-count" hidden>0</span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-0 pc-notif-menu">
+            <h6 class="dropdown-header">Notifications</h6>
+            <ul class="list-unstyled mb-0" id="nav-notification-list"></ul>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item text-center pc-meta" type="button" id="nav-mark-all-read">Mark all as read</button>
+            <a class="dropdown-item text-center pc-meta" href="officer-notifications.html">View all notifications</a>
+          </div>
+        </div>
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="pc-brand-glyph" aria-hidden="true" id="pc-user-initials">RM</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header pc-user-name">R. Menon · Water Department</h6></li>
+            <li><a class="dropdown-item" href="officer-profile.html">Profile</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="officer-login.html">Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="pc-app-shell">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="pc-sidebar" aria-label="Officer navigation">
+      <nav class="pc-sidebar-nav">
+        <div class="pc-sidebar-label pc-user-dept">Department</div>
+        <a class="pc-sidebar-link" href="officer-dashboard.html">
+          <span class="pc-sidebar-glyph">▦</span> Dashboard</a>
+        <a class="pc-sidebar-link" href="officer-queue.html">
+          <span class="pc-sidebar-glyph">☰</span> Complaint Queue</a>
+        <a class="pc-sidebar-link" href="officer-queue.html?filter=review">
+          <span class="pc-sidebar-glyph">👁</span> Review Required</a>
+        <a class="pc-sidebar-link" href="officer-notifications.html">
+          <span class="pc-sidebar-glyph">🔔</span> Notifications
+          <span class="pc-badge pc-badge-neutral ms-auto" id="sidebar-unread" hidden>0 new</span></a>
+        <div class="pc-sidebar-label">Account</div>
+        <a class="pc-sidebar-link active" href="officer-profile.html" aria-current="page">
+          <span class="pc-sidebar-glyph">👤</span> Profile</a>
+        <a class="pc-sidebar-link" href="officer-login.html">
+          <span class="pc-sidebar-glyph">⎋</span> Sign out</a>
+      </nav>
+      <div class="pc-sidebar-footer">Officer Portal · live department data</div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="pc-app-main" id="main-content">
+      <header class="pc-page-header">
+        <h1>My Profile</h1>
+        <p>Your account and department assignment. These details are maintained by the system administrator.</p>
+      </header>
+
+      <div class="row g-4">
+        <div class="col-12 col-lg-7">
+
+          <!-- ===================== ACCOUNT ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="account-title">
+            <div class="pc-card-header"><span id="account-title">Account</span></div>
+            <div class="pc-card-body">
+              <div class="d-flex align-items-center gap-3 mb-3">
+                <span class="pc-brand-glyph pc-user-initials" style="width:3rem;height:3rem;font-size:1.2rem" aria-hidden="true">RM</span>
+                <div>
+                  <div style="font-weight:700" id="profile-name">—</div>
+                  <div class="pc-meta" id="profile-designation">Department Officer</div>
+                </div>
+              </div>
+              <form class="pc-form" novalidate>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label" for="pf-name">Full name</label>
+                    <input class="form-control" id="pf-name" type="text" disabled>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="pf-employee">Employee ID</label>
+                    <input class="form-control" id="pf-employee" type="text" disabled>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="pf-email">Work email</label>
+                    <input class="form-control" id="pf-email" type="email" disabled>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="pf-mobile">Mobile</label>
+                    <input class="form-control" id="pf-mobile" type="tel" disabled>
+                  </div>
+                </div>
+                <div class="pc-form-hint mt-2">Name, email and mobile are read-only here; an administrator changes them under Admin → Department Users. No employee-ID field is stored by this system.</div>
+              </form>
+            </div>
+          </section>
+
+          <!-- ===================== DEPARTMENT ASSIGNMENT ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="dept-title">
+            <div class="pc-card-header"><span id="dept-title">Department Assignment</span></div>
+            <div class="pc-card-body">
+              <div class="pc-detail-grid">
+                <div class="pc-detail-item"><div class="pc-detail-key">Department</div>
+                  <div class="pc-detail-value" id="profile-dept">Department</div></div>
+                <div class="pc-detail-item"><div class="pc-detail-key">Role</div>
+                  <div class="pc-detail-value">Department Officer</div></div>
+                <div class="pc-detail-item"><div class="pc-detail-key">Queue visibility</div>
+                  <div class="pc-detail-value">Personalized, department-scoped view</div></div>
+              </div>
+              <div class="pc-alert pc-alert-info mb-0 mt-3" role="status">
+                <div><strong>Scope.</strong> You see and act only on complaints assigned to your department. Cross-department items appear read-only.</div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+        <div class="col-12 col-lg-5">
+
+          <!-- ===================== WORK PREFERENCES ===================== -->
+          <section class="pc-card mb-4" aria-labelledby="prefs-title">
+            <div class="pc-card-header"><span id="prefs-title">Work Preferences</span></div>
+            <div class="pc-card-body">
+              <p class="pc-meta mb-0">Every officer receives the same role-scoped alerts on this portal: new work routed to your department, complaints assigned to you personally, review-required items, status changes, resolutions and colleague remarks. Per-user delivery preferences are not configurable yet, so no switches are shown here.</p>
+            </div>
+          </section>
+
+          <!-- ===================== ACTIVITY SUMMARY ===================== -->
+          <section class="pc-card" aria-labelledby="activity-title">
+            <div class="pc-card-header"><span id="activity-title">Your Workload</span></div>
+            <div class="pc-card-body">
+              <div class="pc-detail-grid">
+                <div class="pc-detail-item"><div class="pc-detail-key">In your department</div>
+                  <div class="pc-detail-value" id="stat-handled">—</div></div>
+                <div class="pc-detail-item"><div class="pc-detail-key">Resolved or closed</div>
+                  <div class="pc-detail-value" id="stat-resolved">—</div></div>
+                <div class="pc-detail-item"><div class="pc-detail-key">Still open</div>
+                  <div class="pc-detail-value" id="stat-scope">—</div></div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth-api.js"></script>
+  <script>
+    /* Identity comes from the authenticated session the guard already
+       validated - never from sample data. The demo persona that used to fill
+       any missing field is gone: an empty value is shown as absent rather than
+       as a borrowed identity. Admins own these fields (see /api/admin/staff). */
+    (function () {
+      "use strict";
+      var u = (pcApi.session() || {}).user || {};
+      document.getElementById("profile-name").textContent = u.fullName || "—";
+      document.getElementById("pf-name").value = u.fullName || "";
+      document.getElementById("pf-email").value = u.email || "";
+      document.getElementById("pf-mobile").value = u.mobile || "";
+      /* No employee-ID field exists in the schema, so it is shown as absent
+         rather than borrowed from an invented demo persona. */
+      document.getElementById("pf-employee").value = "\u2014";
+
+      /* Department and role are catalog labels (the backend stores
+         WATER_DEPARTMENT / OFFICER, never display names), so they are applied
+         now and again on every language change — a first paint before the
+         catalogs load would keep them in English. */
+      function applyLabels() {
+        var account = (pcApi.session() || {}).user || {};
+        var dept = account.department;
+        var deptEl = document.getElementById("profile-dept");
+        if (deptEl) {
+          deptEl.textContent = dept
+            ? pc.deptLabel(dept)
+            : pc.t("officer.noDepartment", null, "No department assigned");
+        }
+        var designationEl = document.getElementById("profile-designation");
+        if (designationEl) {
+          var role = pc.t("role.officer", null, "Department Officer");
+          designationEl.textContent = dept ? pc.deptLabel(dept) + " · " + role : role;
+        }
+      }
+      applyLabels();
+      if (pc.i18n && pc.i18n.onLangChange) { pc.i18n.onLangChange(applyLabels); }
+
+      /* Workload from this officer's own department-scoped complaints
+         (/api/complaints is scoped server-side), replacing the invented
+         "This Month (demo)" figures that were hardcoded in the markup. A
+         transient failure leaves the dashes rather than showing wrong numbers. */
+      var handledEl = document.getElementById("stat-handled");
+      var resolvedEl = document.getElementById("stat-resolved");
+      var openEl = document.getElementById("stat-scope");
+      pcApi.complaints({}).then(function (list) {
+        if (!Array.isArray(list)) { return; }
+        function status(c) { return String((c && c.status) || "").toUpperCase(); }
+        var resolved = list.filter(function (c) {
+          return status(c) === "RESOLVED" || status(c) === "CLOSED";
+        }).length;
+        var open = list.filter(function (c) {
+          var st = status(c);
+          return st !== "RESOLVED" && st !== "CLOSED" && st !== "REJECTED";
+        }).length;
+        if (handledEl) { handledEl.textContent = String(list.length); }
+        if (resolvedEl) { resolvedEl.textContent = String(resolved); }
+        if (openEl) { openEl.textContent = String(open); }
+      }).catch(function () { /* keep the placeholders */ });
+    })();
+  </script>
+  <script src="js/auth-guard.js"></script>
+</body>
+</html>

@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Complaint Queue — Public Complaint Portal</title>
+  <link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/design-system.css">
+  <style>
+    /* Page-scoped layout only (design tokens, no system changes) */
+    html { scroll-behavior: smooth; }
+
+    /* Eleven columns cannot shrink below the width of their own headings
+       without breaking them mid-word, so the queue keeps this readable floor at
+       every width and .pc-table-wrap scrolls inside the card. At 80rem the
+       title column keeps ~205px, the action pair stays on one line and the rows
+       stay 1-2 lines at 1366px. */
+    #queue-table-wrap table { min-width: 80rem; }
+
+    .pc-conf-cell { min-width: 6.5rem; }
+    .pc-conf-cell .pc-confbar { height: .3rem; margin-top: .2rem; }
+
+    .pc-complaint-card { border: 1px solid var(--pc-border); border-radius: var(--pc-radius-lg);
+      background: var(--pc-surface); box-shadow: var(--pc-shadow); padding: 1rem; }
+    .pc-complaint-card + .pc-complaint-card { margin-top: .75rem; }
+    .pc-complaint-card .pc-cc-title { font-weight: 600; font-size: .95rem; }
+    .pc-complaint-card .pc-cc-meta { font-size: .8rem; color: var(--pc-text-muted); margin-top: .2rem; }
+    .pc-complaint-card .pc-cc-badges { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .55rem; align-items: center; }
+
+    .pc-filter-chip {
+      display: inline-flex; align-items: center; gap: .35rem;
+      background: var(--pc-primary-soft); color: var(--pc-primary-strong);
+      border: 1px solid var(--pc-primary); border-radius: 999px;
+      font-size: .78rem; font-weight: 600; padding: .12rem .4rem .12rem .6rem;
+    }
+    .pc-filter-chip button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: .85rem; line-height: 1; padding: .05rem .2rem; }
+  </style>
+  <script src="js/theme-init.js"></script>
+</head>
+<body class="pc-app" data-role="officer">
+
+  <a class="visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <nav class="pc-navbar navbar navbar-expand-lg" aria-label="Main">
+    <div class="container-fluid">
+      <button class="btn pc-btn pc-btn-ghost text-white d-lg-none" type="button"
+              data-pc-sidebar-toggle aria-expanded="false" aria-label="Toggle navigation menu">☰</button>
+      <a class="navbar-brand d-flex align-items-center" href="officer-dashboard.html">
+        <span class="pc-brand-glyph" aria-hidden="true">⚖</span>
+        Public Complaint Portal
+      </a>
+      <div class="ms-auto d-flex align-items-center gap-3">
+        <span class="pc-role-chip" data-pc-role-chip>Department Officer</span>
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white position-relative" type="button"
+                  data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
+                  id="pc-notif-bell" aria-label="Notifications">
+            🔔
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="nav-unread-count" hidden>0</span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-0 pc-notif-menu">
+            <h6 class="dropdown-header">Notifications</h6>
+            <ul class="list-unstyled mb-0" id="nav-notification-list"></ul>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item text-center pc-meta" type="button" id="nav-mark-all-read">Mark all as read</button>
+            <a class="dropdown-item text-center pc-meta" href="officer-notifications.html">View all notifications</a>
+          </div>
+        </div>
+        <div class="dropdown">
+          <button class="btn pc-btn pc-btn-ghost text-white" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="pc-brand-glyph" aria-hidden="true" id="pc-user-initials">RM</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><h6 class="dropdown-header pc-user-name">R. Menon · Water Department</h6></li>
+            <li><a class="dropdown-item" href="officer-profile.html">Profile</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="officer-login.html">Sign out</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="pc-app-shell">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="pc-sidebar" aria-label="Officer navigation">
+      <nav class="pc-sidebar-nav">
+        <div class="pc-sidebar-label pc-user-dept">Department</div>
+        <a class="pc-sidebar-link" href="officer-dashboard.html">
+          <span class="pc-sidebar-glyph">▦</span> Dashboard</a>
+        <a class="pc-sidebar-link active" href="officer-queue.html" aria-current="page">
+          <span class="pc-sidebar-glyph">☰</span> Complaint Queue</a>
+        <a class="pc-sidebar-link" href="officer-queue.html?filter=review" id="nav-review-link">
+          <span class="pc-sidebar-glyph">👁</span> Review Required</a>
+        <a class="pc-sidebar-link" href="officer-notifications.html">
+          <span class="pc-sidebar-glyph">🔔</span> Notifications
+          <span class="pc-badge pc-badge-neutral ms-auto" id="sidebar-unread" hidden>0 new</span></a>
+        <div class="pc-sidebar-label">Account</div>
+        <a class="pc-sidebar-link" href="officer-profile.html">
+          <span class="pc-sidebar-glyph">👤</span> Profile</a>
+        <a class="pc-sidebar-link" href="officer-login.html">
+          <span class="pc-sidebar-glyph">⎋</span> Sign out</a>
+      </nav>
+      <div class="pc-sidebar-footer">Officer Portal · live department data</div>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="pc-app-main" id="main-content">
+      <header class="pc-page-header pc-flex-between">
+        <div>
+          <h1>Complaint Queue</h1>
+          <p>All complaints assigned to <span class="pc-dept-text">your department</span>, newest first by default.</p>
+        </div>
+      </header>
+
+      <!-- ===================== FILTER BAR ===================== -->
+      <section class="pc-card mb-4" aria-labelledby="filters-title">
+        <div class="pc-card-header"><span id="filters-title">Search &amp; Filters</span></div>
+        <div class="pc-card-body">
+          <div class="pc-filterbar">
+            <label class="visually-hidden" for="flt-search">Search complaints</label>
+            <div class="pc-search flex-grow-1">
+              <input class="form-control" id="flt-search" type="search"
+                     placeholder="Search by ID, title, citizen or location…">
+              <button class="pc-btn pc-btn-primary" type="button">Search</button>
+            </div>
+
+            <label class="visually-hidden" for="flt-priority">Filter by priority</label>
+            <select class="form-select" id="flt-priority">
+              <option value="">All priorities</option>
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+              <option value="none">No priority yet</option>
+            </select>
+
+            <label class="visually-hidden" for="flt-status">Filter by status</label>
+            <select class="form-select" id="flt-status">
+              <option value="">All statuses</option>
+              <option value="open">Open (not resolved/closed)</option>
+              <option value="review">Review pending</option>
+              <option value="assigned">Assigned</option>
+              <option value="under_review">Under Review</option>
+              <option value="in_progress">In Progress</option>
+              <option value="resolved">Resolved</option>
+              <option value="closed">Closed</option>
+              <option value="review_required">Review Required</option>
+            </select>
+
+            <label class="visually-hidden" for="flt-date">Filter by date</label>
+            <select class="form-select" id="flt-date">
+              <option value="">Any date</option>
+              <option value="24h">Last 24 hours</option>
+              <option value="7d">Last 7 days</option>
+              <option value="30d">Last 30 days</option>
+            </select>
+
+            <label class="visually-hidden" for="flt-sort">Sort complaints</label>
+            <select class="form-select" id="flt-sort">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="priority">Priority (high → low)</option>
+              <option value="confidence">AI confidence (low → high)</option>
+            </select>
+
+            <button class="pc-btn pc-btn-ghost" type="button" id="reset-filters">Reset</button>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2 align-items-center mt-2" id="active-filters" hidden>
+            <span class="pc-meta">Active:</span>
+            <button class="pc-btn pc-btn-ghost pc-btn-sm" type="button" id="clear-chips">Clear all</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== TABLE VIEW ===================== -->
+      <section id="table-view" aria-labelledby="tbl-title">
+        <div class="pc-card">
+          <div class="pc-card-header"><span id="tbl-title">Assigned Complaints</span>
+            <span class="pc-badge pc-badge-neutral" id="count-badge"></span>
+          </div>
+          <div class="pc-table-wrap" style="border:0;border-radius:0;box-shadow:none" id="queue-table-wrap">
+            <table class="pc-table table table-hover align-middle">
+              <caption class="visually-hidden">Complaints assigned to <span class="pc-dept-text">your department</span></caption>
+              <thead>
+                <tr>
+                  <th scope="col">Complaint ID</th>
+                  <th scope="col">Title</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Priority</th>
+                  <th scope="col">AI Confidence</th>
+                  <th scope="col">Citizen</th>
+                  <th scope="col">Location</th>
+                  <th scope="col">Date</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Reports</th>
+                  <th scope="col">Action</th>
+                </tr>
+              </thead>
+              <tbody id="queue-rows"></tbody>
+            </table>
+          </div>
+          <div class="pc-pagination" id="table-pagination"></div>
+        </div>
+      </section>
+
+      <!-- ===================== CARD VIEW ===================== -->
+      <section id="card-view" hidden aria-labelledby="card-view-title">
+        <h2 class="visually-hidden" id="card-view-title">Complaints as cards</h2>
+        <div id="queue-cards"></div>
+        <div class="pc-card mt-3"><div class="pc-pagination" id="card-pagination"></div></div>
+      </section>
+
+      <!-- ===================== NO RESULTS ===================== -->
+      <section class="pc-card" id="no-results" hidden aria-labelledby="no-results-title">
+        <div class="pc-card-body">
+          <div class="pc-empty">
+            <div class="pc-empty-glyph" aria-hidden="true">🔍</div>
+            <h3 id="no-results-title">No complaints match your filters</h3>
+            <p>Try a different search term or remove some filters.</p>
+            <button class="pc-btn pc-btn-primary pc-btn-sm" type="button" id="no-results-reset">Clear all filters</button>
+          </div>
+        </div>
+      </section>
+
+      <p class="pc-meta mt-4">Department scope: only your department's complaints are listed
+        (enforced by the backend). AI confidence below 60% is flagged for review.</p>
+    </main>
+  </div>
+
+  <script src="vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="js/design-system.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/auth-api.js"></script>
+  <script>
+    /* Officer queue — search/filter/sort over the department slice delivered
+       by the REST API (the backend scopes the list to the officer's department). */
+    (function () {
+      "use strict";
+
+      var PAGE_SIZE = 6;
+      var PRIORITY_RANK = { critical: 0, high: 1, medium: 2, low: 3 };
+      var state = { query: "", priority: "", status: "", date: "", sort: "newest", page: 1, view: "table" };
+
+      /* URL param support: officer-queue.html?filter=review — "review"
+         covers both pending-review statuses (REVIEW_REQUIRED and
+         UNDER_REVIEW, i.e. the AI result has not been accepted yet). */
+      var params = new URLSearchParams(window.location.search);
+      if (params.get("filter") === "review") { state.status = "review"; }
+
+      /* Map an API DTO onto the row shape the page renders. */
+      function mapComplaint(c) {
+        return {
+          id: c.id,
+          title: String(c.description || "").slice(0, 90),
+          description: c.description,
+          location: c.location,
+          category: c.category || "Not analyzed",
+          department: c.department || "Pending",
+          priority: c.priorityLevel ? c.priorityLevel.toLowerCase() : null,
+          priorityScore: c.priorityScore,
+          /* Shared issue: the officer works ONE entry per issue; reportCount says
+             how many citizens reported it and the status shown is the issue's
+             authoritative status. */
+          status: String((c.issueStatus || c.status) || "").toLowerCase(),
+          reportCount: (c.reportCount && c.reportCount > 0) ? c.reportCount : 1,
+          issueGroupId: c.issueGroupId || null,
+          citizen: "Citizen",
+          aiConfidence: null,
+          assignedOfficerName: c.assignedOfficerName || null,
+          submittedOn: c.createdAt,
+          updatedOn: c.updatedAt || c.createdAt
+        };
+      }
+
+      var base = [];
+      function loadComplaints() { return base; }
+
+      /* ---------------- Filtering ---------------- */
+      function filtered() {
+        var list = loadComplaints().slice();
+        var q = state.query.trim().toLowerCase();
+        if (q) {
+          list = list.filter(function (c) {
+            return [c.id, c.title, c.citizen, c.location, c.category]
+              .some(function (f) { return String(f || "").toLowerCase().indexOf(q) >= 0; });
+          });
+        }
+        if (state.priority) {
+          list = list.filter(function (c) {
+            return state.priority === "none" ? !c.priority : c.priority === state.priority;
+          });
+        }
+        if (state.status) {
+          if (state.status === "open") {
+            list = list.filter(function (c) {
+              return ["resolved", "closed", "rejected"].indexOf(c.status) < 0;
+            });
+          } else if (state.status === "review") {
+            list = list.filter(function (c) {
+              return ["review_required", "under_review"].indexOf(c.status) >= 0;
+            });
+          } else {
+            list = list.filter(function (c) { return c.status === state.status; });
+          }
+        }
+        if (state.date) {
+          var hours = { "24h": 24, "7d": 168, "30d": 720 }[state.date];
+          var cutoff = Date.now() - hours * 3600 * 1000;
+          list = list.filter(function (c) { return new Date(c.submittedOn).getTime() >= cutoff; });
+        }
+        switch (state.sort) {
+          case "oldest": list.sort(function (a, b) { return new Date(a.submittedOn) - new Date(b.submittedOn); }); break;
+          case "priority": list.sort(function (a, b) {
+              return (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9) ||
+                     (new Date(b.submittedOn) - new Date(a.submittedOn));
+            }); break;
+          default: list.sort(function (a, b) { return new Date(b.submittedOn) - new Date(a.submittedOn); });
+        }
+        return list;
+      }
+
+      /* ---------------- Rendering ---------------- */
+      var DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+      function fmtDate(v) { return DATE_ONLY.test(String(v).slice(0, 10)) ? pc.formatDate(String(v).slice(0, 10)) : String(v || "").replace("T", " ").slice(0, 16); }
+      function detailHref(id) { return "officer-complaint-detail.html?id=" + encodeURIComponent(id); }
+
+      function actionLink(id) {
+        var a = document.createElement("a");
+        a.className = "pc-btn pc-btn-outline pc-btn-sm";
+        a.href = detailHref(id);
+        a.textContent = "Open";
+        a.setAttribute("aria-label", pc.t("common.openComplaintAria", { id: id }, "Open complaint " + id));
+        return a;
+      }
+
+      function confCell(conf, warnBelow) {
+        var td = document.createElement("td");
+        td.className = "pc-conf-cell";
+        td.innerHTML = '<span class="pc-meta">—</span>';
+        return td;
+      }
+
+      function renderTable(list) {
+        var tbody = document.getElementById("queue-rows");
+        tbody.innerHTML = "";
+        list.forEach(function (c) {
+          var tr = document.createElement("tr");
+          tr.innerHTML =
+            '<td class="pc-id">' + pc.escapeHtml(c.id) + '</td>' +
+            /* Stored complaint text is data (§5); the "Assigned to" line is UI
+               copy and is translated with the officer's name interpolated. */
+            '<td style="max-width:13rem" data-i18n-skip><strong style="font-size:.875rem">' + pc.escapeHtml(pc.systemText(c.title)) + '</strong>' +
+              (c.assignedOfficerName
+                ? '<div class="pc-meta">' + pc.escapeHtml(pc.t("officer.assignedTo", { name: c.assignedOfficerName }, "Assigned to " + c.assignedOfficerName)) + '</div>'
+                : "") +
+            '</td>' +
+            '<td class="pc-meta">' + pc.escapeHtml(pc.i18n.label("category", c.category)) + '</td>';
+
+          var tdPriority = document.createElement("td");
+          tdPriority.appendChild(c.priority ? pc.badge(c.priority, { priority: true })
+                                            : document.createTextNode("—"));
+          tr.appendChild(tdPriority);
+          tr.appendChild(confCell(c.aiConfidence ? c.aiConfidence.category : null, 60));
+
+          var tdCitizen = document.createElement("td");
+          tdCitizen.className = "pc-meta";
+          tdCitizen.textContent = c.citizen;
+          var tdLocation = document.createElement("td");
+          tdLocation.className = "pc-meta";
+          tdLocation.setAttribute("data-i18n-skip", ""); /* stored location = data */
+          tdLocation.textContent = c.location;
+          var tdDate = document.createElement("td");
+          tdDate.className = "pc-meta";
+          tdDate.textContent = fmtDate(c.submittedOn);
+          var tdStatus = document.createElement("td");
+          tdStatus.appendChild(pc.badge(c.status));
+          /* The count of citizen reports behind this one actionable issue. */
+          var tdReports = document.createElement("td");
+          tdReports.className = "pc-meta";
+          tdReports.textContent = c.reportCount > 1
+            ? pc.t("issues.reportCount", { count: c.reportCount }, c.reportCount + " reports")
+            : "—";
+          tdReports.title = pc.t("issues.reportCountHelp", null,
+            "Citizen reports grouped into this one issue (not issue groups)");
+          var tdAction = document.createElement("td");
+          tdAction.appendChild(actionLink(c.id));
+
+          /* Column order: ID, Title, Category, Priority, AI Conf, Citizen,
+             Location, Date, Status, Reports, Action */
+          tr.appendChild(tdCitizen);
+          tr.appendChild(tdLocation);
+          tr.appendChild(tdDate);
+          tr.appendChild(tdStatus);
+          tr.appendChild(tdReports);
+          tr.appendChild(tdAction);
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderCards(list) {
+        var wrap = document.getElementById("queue-cards");
+        wrap.innerHTML = "";
+        list.forEach(function (c) {
+          var card = document.createElement("article");
+          card.className = "pc-complaint-card";
+          card.innerHTML =
+            '<div class="d-flex justify-content-between gap-2">' +
+              '<div><div class="pc-cc-title">' + pc.escapeHtml(pc.systemText(c.title)) + '</div>' +
+              '<div class="pc-id">' + pc.escapeHtml(c.id) + '</div></div>' +
+            '</div>' +
+            '<div class="pc-cc-meta">' + pc.escapeHtml(pc.i18n.label("category", c.category)) +
+              ' · ' + pc.escapeHtml(c.location) + '</div>' +
+            /* One actionable entry per issue: the report count is how many citizens
+               backed it, and the status is the issue's authoritative status. */
+            (c.reportCount > 1
+              ? '<div class="pc-cc-meta"><strong>' +
+                  pc.escapeHtml(pc.t("issues.citizenReports", { count: c.reportCount }, c.reportCount + " citizen reports")) +
+                '</strong> ' + pc.escapeHtml(pc.t("issues.ofThisOneIssue", null, "of this one issue")) +
+                (c.issueGroupId ? ' (' + pc.escapeHtml(c.issueGroupId) + ')' : '') + '</div>'
+              : '') +
+            /* "Citizen: <name> · <date>" — the label is catalog copy, the name and
+               the date are data (only the date's presentation is localized). */
+            '<div class="pc-cc-meta">' + pc.escapeHtml(pc.t("role.citizen", null, "Citizen")) + ': ' +
+              pc.escapeHtml(c.citizen) + ' · ' + fmtDate(c.submittedOn) + '</div>' +
+            (c.assignedOfficerName ? '<div class="pc-cc-meta">' +
+              pc.escapeHtml(pc.t("detail.assignedTo", { name: c.assignedOfficerName },
+                "Assigned to " + c.assignedOfficerName)) + '</div>' : "") +
+            '<div class="pc-cc-badges" data-badges></div>' +
+            '<div class="d-flex justify-content-end mt-2" data-foot></div>';
+          var badges = card.querySelector("[data-badges]");
+          if (c.priority) { badges.appendChild(pc.badge(c.priority, { priority: true })); }
+          badges.appendChild(pc.badge(c.status));
+          card.querySelector("[data-foot]").appendChild(actionLink(c.id));
+          wrap.appendChild(card);
+        });
+      }
+
+      function renderChips() {
+        var wrap = document.getElementById("active-filters");
+        var chips = [];
+        if (state.query) { chips.push({ key: "query", label: 'Search: "' + state.query + '"' }); }
+        if (state.priority) { chips.push({ key: "priority", label: state.priority === "none" ? "No priority yet" : pc.labelize(state.priority) }); }
+        if (state.status) { chips.push({ key: "status", label: state.status === "open" ? "Open" : state.status === "review" ? "Review pending" : pc.labelize(state.status) }); }
+        if (state.date) { chips.push({ key: "date", label: "Last " + state.date.replace("h", " hours").replace("d", " days") }); }
+        if (state.sort !== "newest") { chips.push({ key: "sort", label: { oldest: "Oldest first", priority: "By priority", confidence: "By AI confidence" }[state.sort] }); }
+
+        wrap.hidden = chips.length === 0;
+        wrap.querySelectorAll(".pc-filter-chip").forEach(function (chip) { chip.remove(); });
+        var clearBtn = document.getElementById("clear-chips");
+        chips.forEach(function (chip) {
+          var el = document.createElement("span");
+          el.className = "pc-filter-chip";
+          el.innerHTML = pc.escapeHtml(chip.label) +
+            ' <button type="button" aria-label="' + pc.escapeHtml(pc.t("common.removeFilterAria", { name: chip.label }, "Remove filter " + chip.label)) + '">&times;</button>';
+          el.querySelector("button").addEventListener("click", function () { removeFilter(chip.key); });
+          wrap.insertBefore(el, clearBtn);
+        });
+      }
+
+      function removeFilter(key) {
+        if (key === "query") { state.query = ""; document.getElementById("flt-search").value = ""; }
+        if (key === "priority") { state.priority = ""; document.getElementById("flt-priority").value = ""; }
+        if (key === "status") { state.status = ""; document.getElementById("flt-status").value = ""; }
+        if (key === "date") { state.date = ""; document.getElementById("flt-date").value = ""; }
+        if (key === "sort") { state.sort = "newest"; document.getElementById("flt-sort").value = "newest"; }
+        state.page = 1; render();
+      }
+
+      function renderPaginationFor(containerId, total) {
+        pc.renderPagination(containerId, {
+          page: state.page, pageSize: PAGE_SIZE, total: total,
+          onChange: function (page) { state.page = page; render(); }
+        });
+      }
+
+      function render() {
+        var list = filtered();
+        document.getElementById("table-view").hidden = state.view !== "table" || list.length === 0;
+        document.getElementById("card-view").hidden = state.view !== "cards" || list.length === 0;
+        document.getElementById("no-results").hidden = list.length !== 0;
+        if (!list.length) { return; }
+
+        var pageList = list.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE);
+        document.getElementById("count-badge").textContent =
+          pc.t("filters.countFound", { count: list.length }, list.length + " found");
+        if (state.view === "table") {
+          renderTable(pageList);
+          renderPaginationFor("#table-pagination", list.length);
+        } else {
+          renderCards(pageList);
+          renderPaginationFor("#card-pagination", list.length);
+        }
+        renderChips();
+      }
+
+      /* ---------------- Events ---------------- */
+      document.getElementById("flt-search").addEventListener("input", function () {
+        state.query = this.value; state.page = 1; render();
+      });
+      document.getElementById("flt-priority").addEventListener("change", function () {
+        state.priority = this.value; state.page = 1; render();
+      });
+      document.getElementById("flt-status").addEventListener("change", function () {
+        state.status = this.value; state.page = 1; render();
+      });
+      document.getElementById("flt-date").addEventListener("change", function () {
+        state.date = this.value; state.page = 1; render();
+      });
+      document.getElementById("flt-sort").addEventListener("change", function () {
+        state.sort = this.value; state.page = 1; render();
+      });
+      function resetFilters() {
+        state.query = ""; state.priority = ""; state.status = ""; state.date = "";
+        state.sort = "newest"; state.page = 1;
+        ["flt-search", "flt-priority", "flt-status", "flt-date"].forEach(function (id) {
+          document.getElementById(id).value = "";
+        });
+        document.getElementById("flt-sort").value = "newest";
+        render();
+      }
+      document.getElementById("reset-filters").addEventListener("click", resetFilters);
+      document.getElementById("clear-chips").addEventListener("click", resetFilters);
+      document.getElementById("no-results-reset").addEventListener("click", resetFilters);
+
+      /* Card/table auto-switch follows the viewport until the officer
+         explicitly picks a layout. Re-evaluated on resize too. */
+      state.viewChosen = false;
+      function autoView() {
+        if (state.viewChosen) { return; }
+        state.view = window.innerWidth < 768 ? "cards" : "table";
+      }
+      function setView(view) {
+        state.view = view;
+        state.viewChosen = true;
+        render();
+      }
+      window.addEventListener("resize", function () {
+        var before = state.view;
+        autoView();
+        if (state.view !== before) { render(); }
+      });
+
+      /* The Review Required sidebar link navigates to
+         officer-queue.html?filter=review, so no click interception here. */
+      if (state.status) { document.getElementById("flt-status").value = state.status; }
+      autoView();
+      render();
+      /* Composed text (count badge, pagination line, card meta) is rebuilt from
+         templates, so render again once the catalogs are ready and on every
+         language change. */
+      if (pc.i18n && pc.i18n.onLangChange) { pc.i18n.onLangChange(render); }
+
+      /* Live data from the REST API (backend scopes the list to the officer's
+         department); the page-level filters run over the delivered rows. */
+      (async function initLive() {
+        try {
+          var live = await pcApi.complaints({});
+          base = live.map(mapComplaint);
+        } catch (e) {
+          pc.toast(e.message, { type: "danger", title: "Unable to load the queue" });
+        }
+        render();
+      })();
+    })();
+  </script>
+  <script src="js/auth-guard.js"></script>
+</body>
+</html>

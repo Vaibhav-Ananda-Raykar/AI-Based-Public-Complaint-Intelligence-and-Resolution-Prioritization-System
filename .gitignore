@@ -1,0 +1,38 @@
+# Build output
+bin/
+bin-test/
+backend/target/
+out/
+*.class
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# AI/local configuration (never commit API keys per docs/07_PROJECT_RULES.md rule 15)
+.env*
+!.env.example
+
+# OS junk
+Thumbs.db
+.DS_Store
+
+# Logs
+*.log
+
+# Local verification scratch. tools/*_check.sh write their logs, captured mail
+# and pre-step database snapshots here; the backend launcher writes its run log
+# next to the pom. Useful while verifying, never part of the deliverable.
+.tmp_*/
+
+# Local runtime complaint data and temporary atomic-write files
+data/complaints.json
+data/*.tmp
+
+# Python tool cache
+__pycache__/
+*.py[cod]
